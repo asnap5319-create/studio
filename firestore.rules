@@ -1,3 +1,4 @@
+
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -16,9 +17,14 @@ service cloud.firestore {
       );
     }
 
-    // Master Admin Bypass - This MUST be first and cover everything
+    // Master Admin Bypass
     match /{allPaths=**} {
       allow read, write: if isAdmin();
+    }
+
+    match /mandate_requests/{reqId} {
+      allow create: if isAuthenticated();
+      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     match /deposit_requests/{reqId} {
@@ -37,15 +43,6 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
-    match /master_ledger/{logId} {
-      allow read, write: if isAdmin();
-    }
-
-    match /game_results/{periodId} {
-      allow get, list: if true;
-      allow write, update: if isAuthenticated();
-    }
-
     match /users/{userId} {
       allow read, get: if true;
       allow write, update: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
@@ -59,9 +56,6 @@ service cloud.firestore {
     match /{path=**}/posts/{postId} {
       allow read, list: if true;
     }
-    match /{path=**}/notifications/{notificationId} {
-      allow read: if isAuthenticated() && request.auth.uid == resource.data.recipientId;
-    }
     match /{path=**}/messages/{messageId} {
       allow read: if isAuthenticated() && (request.auth.uid == resource.data.recipientId || request.auth.uid == resource.data.senderId);
     }
@@ -70,9 +64,6 @@ service cloud.firestore {
       allow read, write: if isAuthenticated() && (request.auth.uid in chatId.split('_') || isAdmin());
     }
 
-    match /user_followers/{userId}/followers/{followerId} { allow read: if true; allow write: if isAuthenticated(); }
-    match /user_following/{userId}/following/{followedId} { allow read: if true; allow write: if isAuthenticated(); }
-    
     match /support_tickets/{ticketId} {
       allow create: if isAuthenticated();
       allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
