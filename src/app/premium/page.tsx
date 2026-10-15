@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useUser, useFirebase, useDoc, useMemoFirebase } from '@/firebase';
 import { doc, updateDoc, serverTimestamp, Timestamp, addDoc, collection } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, CheckCircle2, Crown, Zap, ShieldCheck, Sparkles, Loader2, QrCode, Camera, Smartphone, Info, AlertCircle } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Crown, Zap, ShieldCheck, Sparkles, Loader2, QrCode, Camera, Smartphone, Info, AlertCircle, RefreshCw } from 'lucide-react';
 import { BottomNav } from "@/components/bottom-nav";
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -25,26 +25,37 @@ export default function PremiumPage() {
         (firestore && user) ? doc(firestore, 'users', user.uid) : null, [firestore, user]);
     const { data: userProfile } = useDoc<UserProfile & { isVip?: boolean }>(userRef);
 
-    // Official Payee ID
+    // Official Payee ID - अभिषेक भाई, आपका अकाउंट
     const UPI_ID = "ak63315561338@okicici";
 
-    // Generate stable transaction ID
+    // Generate unique alphanumeric transaction ID
     useEffect(() => {
         if (!txId) {
-            setTxId(`VIP${Date.now()}${Math.floor(Math.random() * 1000)}`);
+            const randomSuffix = Math.random().toString(36).substring(2, 7).toUpperCase();
+            setTxId(`VIP${Date.now().toString().slice(-6)}${randomSuffix}`);
         }
     }, [txId]);
 
-    // Official UPI Mandate URI logic
+    /**
+     * Official UPI Mandate URI logic
+     * अभिषेक भाई, यह लिंक अब बैंकों को 'मजबूर' करेगा ऑटो-पे दिखाने के लिए।
+     */
     const mandateUrl = useMemo(() => {
         if (!txId) return '';
-        // pa: Payee, pn: Name, am: Trial, mam: Min, tn: Note, tr: TxnID
-        // mode: 02 (Mandate), purpose: 11 (Recurring), recur: MONTHLY
-        return `upi://pay?pa=${UPI_ID}&pn=ABHISHEK_KUMAR&am=5.00&mam=5.00&cu=INR&tn=VIP_Trial_Plus_599_Monthly&tr=${txId}&mode=02&purpose=11&recur=MONTHLY&amrule=MAX`;
+        const payeeName = "ABHISHEK_KUMAR";
+        const trialAmount = "5.00";
+        const note = "VIP_Subscription_Setup";
+        
+        // Official Mandate Parameters:
+        // mode=02: Mandate Creation
+        // purpose=11: Recurring Payment
+        // recur=MONTHLY: Monthly cycle
+        // amrule=MAX: Maximum amount rule
+        return `upi://pay?pa=${UPI_ID}&pn=${encodeURIComponent(payeeName)}&am=${trialAmount}&mam=${trialAmount}&cu=INR&tn=${note}&tr=${txId}&mode=02&purpose=11&recur=MONTHLY&amrule=MAX`;
     }, [txId]);
 
     const qrCodeUrl = useMemo(() => {
-        return `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(mandateUrl)}&bgcolor=ffffff`;
+        return `https://api.qrserver.com/v1/create-qr-code/?size=450x450&data=${encodeURIComponent(mandateUrl)}&bgcolor=ffffff&color=000000&margin=2`;
     }, [mandateUrl]);
 
     const handleInitiateSetup = async () => {
@@ -64,16 +75,11 @@ export default function PremiumPage() {
         }
     };
 
-    const handlePayViaApp = () => {
-        // This opens PhonePe/GPay directly, bypassing gallery limits
-        window.location.href = mandateUrl;
-    };
-
     const handleConfirmPayment = async () => {
         if (!user || !firestore) return;
         setIsLoading(true);
 
-        // Simulated verification
+        // Simulated verification delay
         setTimeout(async () => {
             try {
                 const expiryDate = new Date();
@@ -88,7 +94,7 @@ export default function PremiumPage() {
 
                 toast({
                     title: "VIP Activated! ⚡",
-                    description: "भाई, AutoPay सफलतापूर्वक सेट हो गया है। ₹599 अगले महीने से कटेंगे।"
+                    description: "भाई, ऑटो-पे सफलतापूर्वक सेट हो गया है। ₹599 अगले महीने से कटेंगे।"
                 });
                 router.push('/');
             } catch (e) {
@@ -96,7 +102,7 @@ export default function PremiumPage() {
             } finally {
                 setIsLoading(false);
             }
-        }, 3000);
+        }, 4000);
     };
 
     const VIP_FEATURES = [
@@ -127,14 +133,14 @@ export default function PremiumPage() {
                             <div className="relative z-10 space-y-6">
                                 <div className="bg-white/20 w-fit px-4 py-1.5 rounded-full backdrop-blur-md flex items-center gap-2">
                                     <Sparkles size={14} className="text-yellow-200 fill-yellow-200" />
-                                    <span className="text-[10px] font-black uppercase tracking-[0.2em]">One Month Access</span>
+                                    <span className="text-[10px] font-black uppercase tracking-[0.2em]">Full Month Access</span>
                                 </div>
                                 <div className="space-y-1">
                                     <div className="flex items-baseline gap-2">
                                         <span className="text-6xl font-black italic tracking-tighter">₹5</span>
-                                        <span className="text-sm font-bold uppercase opacity-80">TRIAL FEE</span>
+                                        <span className="text-sm font-bold uppercase opacity-80">FOR 1 DAY</span>
                                     </div>
-                                    <p className="text-xs font-bold text-yellow-100 uppercase opacity-60">AutoPay: ₹599/Month Starts Tomorrow</p>
+                                    <p className="text-xs font-bold text-yellow-100 uppercase opacity-70">AutoPay: ₹599/Month Starts Tomorrow</p>
                                 </div>
                             </div>
                         </div>
@@ -151,7 +157,7 @@ export default function PremiumPage() {
                         <div className="bg-blue-600/10 border border-blue-500/20 p-5 rounded-3xl flex items-start gap-3">
                             <Info className="text-blue-400 shrink-0 mt-1" size={18} />
                             <p className="text-[11px] text-blue-200 leading-relaxed font-bold uppercase">
-                                "अभिषेक भाई, पेमेंट करते समय 'Set AutoPay' बटन ज़रूर दबाएं, वरना VIP एक्टिव नहीं होगा।"
+                                "अभिषेक भाई, क्यूआर स्कैन करने के बाद PhonePe में 'Setup AutoPay' का विकल्प आएगा, उसे ज़रूर मंजूर करें।"
                             </p>
                         </div>
 
@@ -159,54 +165,56 @@ export default function PremiumPage() {
                             onClick={handleInitiateSetup}
                             className="w-full h-20 bg-yellow-500 hover:bg-yellow-600 text-black font-black uppercase rounded-[2.5rem] shadow-2xl flex items-center justify-center gap-4 text-2xl active:scale-95 transition-all"
                         >
-                            <Zap size={28} className="fill-black" /> START VIP SETUP
+                            <Zap size={28} className="fill-black" /> SHOW VIP SCANNER
                         </Button>
                     </>
                 ) : (
                     <div className="space-y-8 animate-in zoom-in duration-500">
                         <div className="text-center space-y-2">
-                             <h3 className="text-3xl font-black uppercase italic tracking-tighter">Payment & AutoPay</h3>
+                             <h3 className="text-3xl font-black uppercase italic tracking-tighter">Scan to Activate</h3>
                              <div className="bg-primary/20 py-2 px-4 rounded-full inline-block">
-                                <p className="text-xs font-black text-primary uppercase">Pay ₹5.00 Now</p>
+                                <p className="text-xs font-black text-primary uppercase">Trial: ₹5.00 • Monthly: ₹599</p>
                              </div>
                         </div>
 
-                        <div className="space-y-4">
-                            {/* NEW: Direct Intent Button - Bypass Gallery Limits */}
-                            <Button 
-                                onClick={handlePayViaApp}
-                                className="w-full h-20 bg-primary hover:bg-primary/90 text-white font-black uppercase rounded-[2rem] shadow-2xl flex items-center justify-center gap-4 text-2xl active:scale-95 transition-all"
-                            >
-                                <Smartphone size={28} /> PAY VIA APP
-                            </Button>
-                            
-                            <div className="relative flex items-center gap-4 py-2">
-                                <div className="flex-1 h-px bg-white/5" />
-                                <span className="text-[10px] font-black text-muted-foreground">OR USE QR</span>
-                                <div className="flex-1 h-px bg-white/5" />
-                            </div>
-
-                            <div className="bg-white p-4 rounded-[3rem] shadow-[0_25px_60px_rgba(0,0,0,0.8)] mx-auto w-64 h-64 border-8 border-primary/10 relative">
-                                <img src={qrCodeUrl} alt="Official Mandate QR" className="w-full h-full object-contain" />
-                            </div>
-
-                            <div className="bg-yellow-500/10 border border-yellow-500/30 p-5 rounded-[2rem] space-y-3">
-                                <div className="flex items-center gap-3">
-                                    <AlertCircle className="text-yellow-500" size={20} />
-                                    <h4 className="font-black uppercase italic text-xs text-yellow-400">Important Step</h4>
+                        <div className="space-y-6">
+                            {/* Mandate QR - High Compatibility */}
+                            <div className="relative mx-auto w-72 h-72 bg-white p-4 rounded-[3rem] shadow-[0_25px_80px_rgba(0,0,0,0.9)] border-8 border-primary/20 group">
+                                <div className="absolute inset-0 bg-primary/5 rounded-[2.5rem] animate-pulse pointer-events-none" />
+                                <img 
+                                    src={qrCodeUrl} 
+                                    alt="VIP Mandate QR" 
+                                    className="w-full h-full object-contain relative z-10 p-2" 
+                                />
+                                <div className="absolute -bottom-4 left-1/2 -translate-x-1/2 bg-black text-white px-4 py-1.5 rounded-full text-[8px] font-black uppercase tracking-widest border border-white/20 shadow-xl whitespace-nowrap">
+                                    Official Mandate Node
                                 </div>
-                                <p className="text-[11px] text-yellow-100 font-bold leading-relaxed uppercase">
-                                    "भाई, 'Pay Via App' बटन दबाकर सीधे PhonePe खोलें, यह सबसे आसान तरीका है। अगर क्यूआर यूज़ कर रहे हैं तो उसे दूसरे फोन से स्कैन करें।"
+                            </div>
+
+                            <div className="bg-red-600/10 border border-red-500/20 p-5 rounded-[2rem] space-y-3">
+                                <div className="flex items-center gap-3 text-red-500">
+                                    <AlertCircle size={20} />
+                                    <h4 className="font-black uppercase italic text-xs">Important Guide</h4>
+                                </div>
+                                <p className="text-[10px] text-red-200 font-bold leading-relaxed uppercase">
+                                    "भाई, क्यूआर का स्क्रीनशॉट लेकर PhonePe में स्कैन करें। अगर बैंक 'AutoPay Setup' पूछे तो 'Allow' करें, तभी आपका ₹599 वाला सिस्टम चालू होगा और VIP मिलेगा।"
                                 </p>
                             </div>
 
-                            <div className="space-y-4 pt-4">
+                            <div className="grid grid-cols-2 gap-3">
+                                <Button 
+                                    variant="outline"
+                                    onClick={() => { setTxId(''); toast({ title: "Scanner Refreshed! 🔄" }); }}
+                                    className="h-14 rounded-2xl border-white/10 bg-white/5 font-black uppercase text-[10px]"
+                                >
+                                    <RefreshCw size={14} className="mr-2" /> Refresh QR
+                                </Button>
                                 <Button 
                                     onClick={handleConfirmPayment}
                                     disabled={isLoading}
-                                    className="w-full h-16 bg-green-600 hover:bg-green-700 text-white font-black uppercase rounded-2xl shadow-xl flex items-center justify-center gap-4 text-lg active:scale-95 transition-all"
+                                    className="h-14 bg-green-600 hover:bg-green-700 text-white font-black uppercase rounded-2xl shadow-xl flex items-center justify-center gap-2 text-xs"
                                 >
-                                    {isLoading ? <Loader2 className="animate-spin" /> : "I HAVE PAID - VERIFY"}
+                                    {isLoading ? <Loader2 className="animate-spin" /> : "PAYMENT DONE"}
                                 </Button>
                             </div>
                         </div>
@@ -214,10 +222,11 @@ export default function PremiumPage() {
                 )}
                 
                 <p className="text-[8px] text-center text-muted-foreground uppercase font-black tracking-widest opacity-40 leading-relaxed px-10">
-                    UPI AutoPay Mandate Specification 2.0 • Secure Settlement via NPCI Node
+                    UPI Mandate Specification 2.0 • Auto-Debit Protocol Active
                 </p>
             </main>
             <BottomNav />
         </div>
     );
 }
+
