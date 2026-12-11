@@ -42,7 +42,6 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
       const stats = channel.statistics;
       const snippet = channel.snippet;
 
-      // अभिषेक भाई, विज्ञापन अब सीधे इस चैनल ID पर सिंक होंगे
       const userRef = doc(firestore, 'users', user.uid);
       await updateDoc(userRef, {
         youtubeConnected: true,
@@ -84,33 +83,33 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
                       rel="noopener noreferrer"
                       className="flex items-center gap-1.5 hover:opacity-80 transition-opacity"
                     >
-                        <h4 className="font-black uppercase text-sm flex items-center gap-1.5">
+                        <h4 className="font-black uppercase text-sm flex items-center gap-1.5 not-italic">
                             {userProfile.youtubeChannelTitle}
                             <CheckCircle2 size={14} className="text-blue-400" />
                         </h4>
                         <ExternalLink size={12} className="text-muted-foreground" />
                     </a>
-                    <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">Ads Pushed to Channel</p>
+                    <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest not-italic">Ads Pushed to Channel</p>
                 </div>
             </div>
             <div className="bg-green-500/20 px-2 py-1 rounded-md flex items-center gap-1">
                 <Share2 size={10} className="text-green-500" />
-                <span className="text-[8px] font-black uppercase text-green-500">Active</span>
+                <span className="text-[8px] font-black uppercase text-green-500 not-italic">Active</span>
             </div>
         </div>
 
         <div className="grid grid-cols-3 gap-3">
             <div className="bg-black/40 p-3 rounded-2xl border border-white/5 text-center">
                 <Users size={14} className="mx-auto mb-1 text-red-500" />
-                <p className="text-xs font-black">{Number(userProfile.youtubeStats?.subscriberCount || 0).toLocaleString()}</p>
+                <p className="text-xs font-black not-italic">{Number(userProfile.youtubeStats?.subscriberCount || 0).toLocaleString()}</p>
             </div>
             <div className="bg-black/40 p-3 rounded-2xl border border-white/5 text-center">
                 <TrendingUp size={14} className="mx-auto mb-1 text-green-500" />
-                <p className="text-xs font-black">{Number(userProfile.youtubeStats?.viewCount || 0).toLocaleString()}</p>
+                <p className="text-xs font-black not-italic">{Number(userProfile.youtubeStats?.viewCount || 0).toLocaleString()}</p>
             </div>
             <div className="bg-black/40 p-3 rounded-2xl border border-white/5 text-center">
                 <PlaySquare size={14} className="mx-auto mb-1 text-blue-500" />
-                <p className="text-xs font-black">{userProfile.youtubeStats?.videoCount || 0}</p>
+                <p className="text-xs font-black not-italic">{userProfile.youtubeStats?.videoCount || 0}</p>
             </div>
         </div>
       </div>
@@ -123,12 +122,12 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
             <Youtube className="text-red-600 h-8 w-8" />
         </div>
         <div className="space-y-1">
-            <h3 className="text-lg font-black uppercase tracking-tighter">Push Ads to YouTube</h3>
-            <p className="text-xs text-muted-foreground font-medium px-4">
+            <h3 className="text-lg font-black uppercase tracking-tighter not-italic">Push Ads to YouTube</h3>
+            <p className="text-xs text-muted-foreground font-medium px-4 not-italic">
                 Channel jodein taaki ads sidhe wahi chalein.
             </p>
         </div>
-        <Button onClick={handleConnect} disabled={isLoading} className="w-full h-14 bg-red-600 hover:bg-red-700 text-white font-black uppercase rounded-2xl shadow-lg">
+        <Button onClick={handleConnect} disabled={isLoading} className="w-full h-14 bg-red-600 hover:bg-red-700 text-white font-black uppercase rounded-2xl shadow-lg not-italic">
             {isLoading ? <Loader2 className="animate-spin" /> : "Start Ad Push"}
         </Button>
     </div>

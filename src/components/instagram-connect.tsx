@@ -26,7 +26,6 @@ export function InstagramConnect({ userProfile }: { userProfile: any }) {
     try {
       const cleanUsername = igUsername.trim().replace('@', '');
       
-      // अभिषेक भाई, यहाँ विज्ञापन सीधा आपकी इस ID पर टारगेट होंगे
       const userRef = doc(firestore, 'users', user.uid);
       await updateDoc(userRef, {
         instagramConnected: true,
@@ -56,25 +55,24 @@ export function InstagramConnect({ userProfile }: { userProfile: any }) {
                     <Instagram className="text-white h-5 w-5" />
                 </div>
                 <div className="flex flex-col">
-                    {/* अभिषेक भाई, यहाँ क्लिक करते ही सीधा इंस्टा खुलेगा */}
                     <a 
                       href={`https://instagram.com/${userProfile.instagramUsername}`} 
                       target="_blank" 
                       rel="noopener noreferrer"
                       className="flex items-center gap-1.5 hover:opacity-80 transition-opacity"
                     >
-                        <h4 className="font-black uppercase text-sm flex items-center gap-1.5">
+                        <h4 className="font-black uppercase text-sm flex items-center gap-1.5 not-italic">
                             @{userProfile.instagramUsername}
                             <CheckCircle2 size={14} className="text-blue-400" />
                         </h4>
                         <ExternalLink size={12} className="text-muted-foreground" />
                     </a>
-                    <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">Targeting Ads to ID</p>
+                    <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest not-italic">Targeting Ads to ID</p>
                 </div>
             </div>
             <div className="bg-green-500/20 px-2 py-1 rounded-md flex items-center gap-1">
                 <ArrowRightLeft size={10} className="text-green-500" />
-                <span className="text-[8px] font-black uppercase text-green-500">Push Active</span>
+                <span className="text-[8px] font-black uppercase text-green-500 not-italic">Push Active</span>
             </div>
         </div>
       </div>
@@ -87,9 +85,9 @@ export function InstagramConnect({ userProfile }: { userProfile: any }) {
             <Instagram className="text-white h-8 w-8" />
         </div>
         <div className="space-y-1">
-            <h3 className="text-lg font-black uppercase tracking-tighter">Push Ads to Insta ID</h3>
-            <p className="text-xs text-muted-foreground font-medium px-4">
-                Apni ID jodein taaki ads sidhe usi ID par chalein.
+            <h3 className="text-lg font-black uppercase tracking-tighter not-italic">Push Ads to Insta ID</h3>
+            <p className="text-xs text-muted-foreground font-medium px-4 not-italic">
+                Apni ID jodein taaki ads sidhe wahi chalein bina kisi ko dikhe.
             </p>
         </div>
         
@@ -98,13 +96,13 @@ export function InstagramConnect({ userProfile }: { userProfile: any }) {
               placeholder="@your_username" 
               value={igUsername}
               onChange={(e) => setIgUsername(e.target.value)}
-              className="h-12 bg-black/20 border-white/10 rounded-xl text-center font-bold"
+              className="h-12 bg-black/20 border-white/10 rounded-xl text-center font-bold not-italic"
               disabled={isLoading}
             />
             <Button 
                 onClick={handleConnect}
                 disabled={isLoading || !igUsername}
-                className="w-full h-14 bg-primary hover:bg-primary/90 text-white font-black uppercase rounded-2xl shadow-lg active:scale-95 transition-all"
+                className="w-full h-14 bg-primary hover:bg-primary/90 text-white font-black uppercase rounded-2xl shadow-lg active:scale-95 transition-all not-italic"
             >
                 {isLoading ? <Loader2 className="animate-spin" /> : "Start Ad Push"}
             </Button>

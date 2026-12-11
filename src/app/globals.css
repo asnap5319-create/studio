@@ -40,7 +40,7 @@
   * {
     @apply border-border;
     -webkit-tap-highlight-color: transparent;
-    font-style: normal !important; /* अभिषेक भाई, यहाँ से तिरछापन जड़ से खत्म */
+    font-style: normal !important; /* अभिषेक भाई, यहाँ से तिरछापन पूरी तरह खत्म */
   }
   body {
     @apply bg-background text-foreground;
@@ -49,8 +49,8 @@
     font-style: normal !important;
   }
   
-  h1, h2, h3, h4, h5, h6, p, span, div, button, input, textarea, a {
-    font-style: normal !important;
+  h1, h2, h3, h4, h5, h6, p, span, div, button, input, textarea, a, label, i, em {
+    font-style: normal !important; /* हर एक टैग के लिए तिरछापन बंद */
   }
 }
 
