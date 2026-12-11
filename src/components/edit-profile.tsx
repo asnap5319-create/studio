@@ -11,12 +11,13 @@ import {
   SheetContent,
   SheetHeader,
   SheetTitle,
+  SheetDescription,
 } from '@/components/ui/sheet';
 import { useFirebase, useUser } from '@/firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import type { UserProfile } from '@/models/user';
-import { Youtube, Instagram, Info, ShieldCheck, User } from 'lucide-react';
+import { Youtube, Instagram, ShieldCheck, User as UserIcon } from 'lucide-react';
 
 interface EditProfileSheetProps {
   open: boolean;
@@ -84,6 +85,7 @@ export function EditProfileSheet({ open, onOpenChange, userProfile }: EditProfil
       <SheetContent side="bottom" className="rounded-t-[3rem] bg-background text-white border-none p-0 overflow-hidden h-[85vh] z-[200]">
         <SheetHeader className="p-6 border-b border-white/5 bg-secondary/20">
           <SheetTitle className="text-center text-xl font-black italic uppercase tracking-tighter text-white">Edit Profile</SheetTitle>
+          <SheetDescription className="sr-only">Update your profile information and social links.</SheetDescription>
         </SheetHeader>
         
         <div className="p-6 space-y-8 overflow-y-auto h-full pb-32 scrollbar-hide">
@@ -102,7 +104,7 @@ export function EditProfileSheet({ open, onOpenChange, userProfile }: EditProfil
           <div className="space-y-6">
             <div className="space-y-2">
               <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1 flex items-center gap-2">
-                  <User size={10} /> Username
+                  <UserIcon size={10} /> Username
               </Label>
               <Input 
                 value={username} 
@@ -118,7 +120,7 @@ export function EditProfileSheet({ open, onOpenChange, userProfile }: EditProfil
               <Textarea 
                 value={bio} 
                 onChange={(e) => setBio(e.target.value)} 
-                placeholder="Tell the world about your Ramayan edits..."
+                placeholder="Tell the world about your content..."
                 className="min-h-[120px] bg-secondary/50 border-white/10 rounded-2xl p-6 resize-none focus:ring-primary"
                 disabled={isSaving}
               />
