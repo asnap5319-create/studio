@@ -84,7 +84,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
   const { data: author } = useDoc<UserProfile>(authorRef);
   const isProfileAdmin = author?.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
-  const likeRef = useMemoFirebase(() => (firestore && user?.uid) ? doc(firestore, 'users', post.userId, 'posts', post.id, 'likes', user.uid) : null, [firestore, user, post]);
+  const likeRef = useMemoFirebase(() => (firestore && user?.uid) ? doc(firestore, 'users', post.userId, 'posts', post.id, 'likes', user.uid) : null, [firestore, user, post.id, post.userId]);
   const { data: likeData } = useDoc(likeRef);
   const isLiked = !!likeData;
 
@@ -130,9 +130,8 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
 
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => { 
-        // 0.6 threshold is better for detection
-        setIsInView(entry.isIntersecting && entry.intersectionRatio >= 0.6); 
-    }, { threshold: [0, 0.6, 1.0] });
+        setIsInView(entry.isIntersecting && entry.intersectionRatio >= 0.7); 
+    }, { threshold: [0, 0.7, 1.0] });
     if (cardRef.current) observer.observe(cardRef.current);
     return () => observer.disconnect();
   }, []);
@@ -147,7 +146,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
         if (isInView) {
             video.muted = globalMuted;
             setIsMuted(globalMuted);
-            video.currentTime = 0; 
+            // अभिषेक भाई, यहाँ से currentTime = 0 हटा दिया है ताकि वीडियो झटके न ले
             video.play().then(() => {
                 if (!viewCounted.current) {
                     viewCounted.current = true;
@@ -163,7 +162,6 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
             });
         } else {
             video.pause();
-            video.muted = true;
         }
     } else if (isInView && !viewCounted.current) {
         viewCounted.current = true;

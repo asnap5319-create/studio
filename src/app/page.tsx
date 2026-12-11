@@ -6,11 +6,12 @@ import { PostCard } from '@/components/post-card';
 import { Loader2, Clapperboard, Sparkles } from 'lucide-react';
 import type { Post } from '@/models/post';
 import { BottomNav } from '@/components/bottom-nav';
-import { Suspense, useMemo, useState, useEffect } from 'react';
+import { Suspense, useState, useEffect, useRef } from 'react';
 
 function HomeContent() {
   const { firestore } = useFirebase();
   const [displayPosts, setDisplayPosts] = useState<Post[]>([]);
+  const hasInitialized = useRef(false);
 
   // Fetch the latest 50 posts
   const reelsQuery = useMemoFirebase(() => 
@@ -20,26 +21,28 @@ function HomeContent() {
 
   const { data: rawPosts, isLoading } = useCollection<Post>(reelsQuery);
 
-  // अभिषेक भाई, यहाँ हमने "स्टेबल शफल" लगा दिया है।
-  // अब वीडियो का क्रम सिर्फ़ एक बार तय होगा, ताकि फीड बीच में "कूदे" नहीं।
+  // अभिषेक भाई, यहाँ हम डेटा को स्टेबल रखेंगे ताकि वीडियो बीच में न अटके
   useEffect(() => {
-    if (rawPosts && rawPosts.length > 0 && displayPosts.length === 0) {
-      const posts = [...rawPosts];
-      // Fisher-Yates Shuffle Algorithm
-      for (let i = posts.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [posts[i], posts[j]] = [posts[j], posts[i]];
+    if (rawPosts && rawPosts.length > 0) {
+      if (!hasInitialized.current) {
+        // पहली बार लोड होने पर शफल करेंगे
+        const posts = [...rawPosts];
+        for (let i = posts.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [posts[i], posts[j]] = [posts[j], posts[i]];
+        }
+        setDisplayPosts(posts);
+        hasInitialized.current = true;
+      } else {
+        // अगर डेटा अपडेट होता है (जैसे लाइक्स बढ़े), तो सिर्फ़ पुराने डेटा को अपडेट करेंगे
+        // बिना क्रम (order) बदले
+        setDisplayPosts(prev => prev.map(dp => {
+          const updated = rawPosts.find(rp => rp.id === dp.id);
+          return updated ? { ...dp, ...updated } : dp;
+        }));
       }
-      setDisplayPosts(posts);
-    } else if (rawPosts && displayPosts.length > 0) {
-      // अगर नए पोस्ट आए हैं, तो पुराने ऑर्डर को डिस्टर्ब किए बिना डेटा अपडेट करेंगे
-      const updatedPosts = displayPosts.map(dp => {
-        const fresh = rawPosts.find(rp => rp.id === dp.id);
-        return fresh ? { ...dp, ...fresh } : dp;
-      });
-      setDisplayPosts(updatedPosts);
     }
-  }, [rawPosts, displayPosts.length]);
+  }, [rawPosts]);
 
   if (isLoading && displayPosts.length === 0) {
     return (
