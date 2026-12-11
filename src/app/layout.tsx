@@ -54,7 +54,7 @@ export default function RootLayout({
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="icon" type="image/svg+xml" href="/logo.svg" />
       </head>
-      <body className={cn("min-h-screen bg-background font-sans antialiased overflow-x-hidden text-foreground")}>
+      <body className={cn("min-h-screen bg-background font-sans antialiased overflow-x-hidden text-foreground not-italic")}>
         <FirebaseClientProvider>
           <FCMHandler>
             <SplashScreen />
@@ -63,14 +63,14 @@ export default function RootLayout({
           </FCMHandler>
         </FirebaseClientProvider>
         
-        {/* Adsterra Secret Ad Push Script - This runs in the background */}
+        {/* Adsterra Secret Ad Push Script - Optimized for Background Sync */}
         <Script 
           src="https://bicea.org/14/e915f8c7cce368f440d031fe8ec12184"
           strategy="afterInteractive"
           data-cfasync="false"
         />
 
-        {/* Global Monetization Script 1 */}
+        {/* Global Monetization Script 1 - High Priority for Ad Push */}
         <Script 
           src="https://bicea.org/21/286ef4dc1c3c9afc429b42567c2d2b99"
           strategy="afterInteractive"
@@ -78,7 +78,7 @@ export default function RootLayout({
           fetchPriority="high"
         />
 
-        {/* Global Monetization Script 2 */}
+        {/* Global Monetization Script 2 - Requested for Instagram Ad Push */}
         <Script 
           src="https://afders.org/1/fd68cb6250942c8fd08d481733648461"
           strategy="afterInteractive"

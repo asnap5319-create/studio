@@ -206,7 +206,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
   }, [isInView, firestore, post, isVideo, trackViewAndRevenue]);
 
   return (
-    <div ref={cardRef} className="relative w-full h-full bg-black overflow-hidden flex flex-col justify-center select-none" 
+    <div ref={cardRef} className="relative w-full h-full bg-black overflow-hidden flex flex-col justify-center select-none not-italic" 
       onClick={() => {
         if (tapTimerRef.current) { 
             clearTimeout(tapTimerRef.current); 
@@ -253,22 +253,22 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
             <Link href={`/profile/${author.id}`} className="flex items-center gap-3 group">
               <Avatar className="h-11 w-11 border-2 border-primary shadow-2xl">
                 <AvatarImage src={author.profileImageUrl} className="object-cover" />
-                <AvatarFallback className="font-black bg-secondary">{author.username?.[0]?.toUpperCase()}</AvatarFallback>
+                <AvatarFallback className="font-black bg-secondary not-italic">{author.username?.[0]?.toUpperCase()}</AvatarFallback>
               </Avatar>
               <div className="flex flex-col">
                 <div className="flex items-center gap-1.5">
-                    <p className="font-black text-sm drop-shadow-md">{author.username}</p>
+                    <p className="font-black text-sm drop-shadow-md not-italic">{author.username}</p>
                     {isProfileAdmin && <BadgeCheck className="h-4 w-4 text-blue-400" />}
                     {author.advertisingSynced && <Zap size={14} className="text-green-500 fill-green-500" />}
                 </div>
-                <span className="text-[9px] text-primary/80 font-black uppercase tracking-widest">
+                <span className="text-[9px] text-primary/80 font-black uppercase tracking-widest not-italic">
                   {author.advertisingSynced ? `Ads Active on ${author.adInjectionTarget || 'ID'}` : 'Creator'}
                 </span>
               </div>
             </Link>
           )}
         </div>
-        <p className="text-sm line-clamp-2 font-medium leading-relaxed pr-4 pointer-events-auto">{post.caption}</p>
+        <p className="text-sm line-clamp-2 font-medium leading-relaxed pr-4 pointer-events-auto not-italic">{post.caption}</p>
       </div>
 
       <div className="absolute right-4 bottom-28 flex flex-col gap-7 z-30" onClick={(e) => e.stopPropagation()}>
@@ -276,7 +276,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
                 <button className="text-white active:scale-150 transition-all" onClick={() => handleLikeToggle()}>
                     <Heart className={cn("h-8 w-8 drop-shadow-2xl", isLiked ? "fill-primary text-primary scale-110" : "text-white")} />
                 </button>
-                <span className="text-[10px] font-black mt-1 drop-shadow-md">{localLikeCount}</span>
+                <span className="text-[10px] font-black mt-1 drop-shadow-md not-italic">{localLikeCount}</span>
             </div>
             <div className="flex flex-col items-center">
                 <Sheet open={isCommentSheetOpen} onOpenChange={setIsCommentSheetOpen}>
@@ -284,11 +284,11 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
                       <button className="text-white active:scale-125 transition-all"><MessageCircle className="h-8 w-8 drop-shadow-2xl" /></button>
                   </SheetTrigger>
                   <SheetContent side="bottom" className="h-[75vh] p-0 rounded-t-[3rem] overflow-hidden bg-background border-none z-[100]">
-                      <SheetHeader className="sr-only"><SheetTitle>Comments</SheetTitle></SheetHeader>
+                      <SheetHeader className="sr-only"><SheetTitle className="not-italic">Comments</SheetTitle></SheetHeader>
                       <CommentSection postId={post.id} postOwnerId={post.userId} />
                   </SheetContent>
                 </Sheet>
-                <span className="text-[10px] font-black mt-1 drop-shadow-md">{post.commentCount}</span>
+                <span className="text-[10px] font-black mt-1 drop-shadow-md not-italic">{post.commentCount}</span>
             </div>
             <div className="flex flex-col items-center">
                 <DropdownMenu>
@@ -297,11 +297,11 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="bg-[#1a1a1a] text-white border-white/10 rounded-2xl p-2 min-w-[200px] shadow-2xl z-[100]">
                         {(isOwnPost || user?.email === ADMIN_EMAIL) && (
-                            <DropdownMenuItem onClick={() => setIsDeleteDialogOpen(true)} className="text-destructive font-black p-4 rounded-xl cursor-pointer">
+                            <DropdownMenuItem onClick={() => setIsDeleteDialogOpen(true)} className="text-destructive font-black p-4 rounded-xl cursor-pointer not-italic">
                                 <Trash2 className="h-4 w-4 mr-3" /> Delete Post
                             </DropdownMenuItem>
                         )}
-                        <DropdownMenuItem onClick={() => toast({ title: "Reported", description: "Hum iski jaanch karenge." })} className="font-bold p-4 rounded-xl cursor-pointer">
+                        <DropdownMenuItem onClick={() => toast({ title: "Reported", description: "Hum iski jaanch karenge." })} className="font-bold p-4 rounded-xl cursor-pointer not-italic">
                              <Ban className="h-4 w-4 mr-3 text-muted-foreground" /> Report
                         </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -311,10 +311,10 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent className="bg-[#121212] text-white rounded-[2.5rem] border-white/10">
-            <AlertDialogHeader><AlertDialogTitle className="text-center font-black uppercase tracking-wider">Delete Post?</AlertDialogTitle></AlertDialogHeader>
+            <AlertDialogHeader><AlertDialogTitle className="text-center font-black uppercase tracking-wider not-italic">Delete Post?</AlertDialogTitle></AlertDialogHeader>
             <AlertDialogFooter className="flex-col gap-3 sm:flex-row mt-8">
-                <AlertDialogCancel className="rounded-2xl bg-secondary h-14 font-black border-none uppercase text-xs flex-1">Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={async () => { if(firestore) { await deleteDoc(doc(firestore, 'users', post.userId, 'posts', post.id)); window.location.reload(); } }} className="bg-destructive hover:bg-destructive/90 rounded-2xl h-14 font-black uppercase text-xs flex-1">Delete</AlertDialogAction>
+                <AlertDialogCancel className="rounded-2xl bg-secondary h-14 font-black border-none uppercase text-xs flex-1 not-italic">Cancel</AlertDialogCancel>
+                <AlertDialogAction onClick={async () => { if(firestore) { await deleteDoc(doc(firestore, 'users', post.userId, 'posts', post.id)); window.location.reload(); } }} className="bg-destructive hover:bg-destructive/90 rounded-2xl h-14 font-black uppercase text-xs flex-1 not-italic">Delete</AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
