@@ -1,4 +1,3 @@
-
 'use client';
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -7,7 +6,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Dialog, DialogContent, DialogTitle, DialogHeader } from "@/components/ui/dialog";
 import { useCollection, useDoc, useFirebase, useMemoFirebase, useUser } from "@/firebase";
 import { collection, doc, query, orderBy } from "firebase/firestore";
-import { MoreVertical, LogOut, BadgeCheck, Loader2, Settings, ShieldCheck, Heart, Clapperboard, Edit2, Youtube, LayoutDashboard, Share2 } from "lucide-react";
+import { MoreVertical, LogOut, BadgeCheck, Loader2, Settings, ShieldCheck, Heart, Clapperboard, Edit2, Youtube, LayoutDashboard, Share2, DollarSign } from "lucide-react";
 import { useRouter, useParams } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { EditProfileSheet } from "@/components/edit-profile";
@@ -102,7 +101,7 @@ export default function ProfilePage() {
                                 {userProfile?.username}
                                 {isProfileAdmin && <BadgeCheck className="h-5 w-5 text-blue-400" />}
                             </h2>
-                            <p className="text-xs text-muted-foreground font-medium max-w-xs mx-auto">{userProfile?.bio || "A.snap Creator🎬"}</p>
+                            <p className="text-xs text-muted-foreground font-medium max-w-xs mx-auto">{userProfile?.bio || "A.snap Creator 🎬"}</p>
                         </div>
                     </div>
 
@@ -135,7 +134,7 @@ export default function ProfilePage() {
                     </div>
                 </div>
 
-                {/* Dashboard & Socials */}
+                {/* Dashboard & Socials - Key for real connection feedback */}
                 {isOwnProfile && (
                     <div className="px-4 space-y-4">
                         <InstagramConnect userProfile={userProfile} />
@@ -211,13 +210,4 @@ export default function ProfilePage() {
             <BottomNav />
         </div>
     );
-}
-
-function DollarSign({ size, className }: { size: number, className?: string }) {
-    return (
-        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={className}>
-            <line x1="12" y1="1" x2="12" y2="23"></line>
-            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
-        </svg>
-    )
 }

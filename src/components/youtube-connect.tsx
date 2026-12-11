@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -8,7 +7,6 @@ import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Youtube, Loader2, CheckCircle2, AlertCircle, TrendingUp, Users, PlaySquare } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { cn } from '@/lib/utils';
 
 export function YoutubeConnect({ userProfile }: { userProfile: any }) {
   const { auth, firestore } = useFirebase();
@@ -17,21 +15,26 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
   const [isLoading, setIsLoading] = useState(false);
 
   const handleConnect = async () => {
-    if (!auth || !firestore || !user) return;
+    if (!auth || !firestore || !user) {
+        toast({ variant: 'destructive', title: "Auth Error", description: "Please login again." });
+        return;
+    }
     setIsLoading(true);
 
     const provider = new GoogleAuthProvider();
-    // Request YouTube Read-Only Scope
+    // Request YouTube Read-Only Scope - Essentials for verification
     provider.addScope('https://www.googleapis.com/auth/youtube.readonly');
 
     try {
+      // 1. Authenticate with Google
       const result = await signInWithPopup(auth, provider);
       const credential = GoogleAuthProvider.credentialFromResult(result);
       const token = credential?.accessToken;
 
-      if (!token) throw new Error("Failed to get access token");
+      if (!token) throw new Error("Could not retrieve access token from Google.");
 
-      // Fetch Real Channel Data from YouTube API
+      // 2. Fetch Channel Data from Google YouTube API
+      // Note: This requires the YouTube Data API v3 to be enabled in Google Cloud Console
       const response = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=snippet,statistics&mine=true`, {
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -39,33 +42,38 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
       const data = await response.json();
       
       if (!data.items || data.items.length === 0) {
-        throw new Error("No YouTube channel found for this account.");
+        throw new Error("No YouTube channel found associated with this Google account.");
       }
 
       const channel = data.items[0];
       const stats = channel.statistics;
       const snippet = channel.snippet;
 
-      // Update Firestore with Real Data
-      await updateDoc(doc(firestore, 'users', user.uid), {
+      // 3. Save real verified data to Firestore
+      const userRef = doc(firestore, 'users', user.uid);
+      await updateDoc(userRef, {
         youtubeConnected: true,
         youtubeChannelId: channel.id,
         youtubeChannelTitle: snippet.title,
         youtubeStats: {
-          subscriberCount: stats.subscriberCount,
-          viewCount: stats.viewCount,
-          videoCount: stats.videoCount
+          subscriberCount: stats.subscriberCount || "0",
+          viewCount: stats.viewCount || "0",
+          videoCount: stats.videoCount || "0"
         },
+        isMonetized: true, // Auto-enable monetization on connection
         updatedAt: serverTimestamp()
       });
 
-      toast({ title: "YouTube Connected! 🎬", description: "Your channel stats are now verified." });
+      toast({ title: "YouTube Success! 🎬", description: "आपका चैनल सफलतापूर्वक जुड़ गया है।" });
     } catch (error: any) {
-      console.error("YouTube Error:", error);
+      console.error("YouTube Sync Error:", error);
+      let errorMsg = "YouTube कनेक्ट करने में दिक्कत हुई।";
+      if (error.code === 'auth/popup-closed-by-user') errorMsg = "आपने लॉगिन विंडो बंद कर दी थी।";
+      
       toast({ 
         variant: 'destructive', 
         title: "Connection Failed", 
-        description: error.message || "Could not connect to YouTube." 
+        description: error.message || errorMsg 
       });
     } finally {
       setIsLoading(false);
@@ -82,38 +90,31 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
                 </div>
                 <div>
                     <h4 className="font-black uppercase text-sm flex items-center gap-1.5">
-                        {userProfile.youtubeChannelTitle}
+                        {userProfile.youtubeChannelTitle || "Verified Channel"}
                         <CheckCircle2 size={14} className="text-blue-400 fill-blue-400/20" />
                     </h4>
-                    <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">Verified Channel</p>
+                    <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">A.snap Partner</p>
                 </div>
             </div>
-            <Button variant="ghost" size="sm" className="text-[8px] font-black uppercase tracking-tighter h-7 opacity-40">Reconnect</Button>
+            <span className="text-[8px] font-black uppercase text-red-500 bg-red-500/10 px-2 py-1 rounded-md">Linked</span>
         </div>
 
         <div className="grid grid-cols-3 gap-3">
             <div className="bg-black/40 p-3 rounded-2xl border border-white/5 text-center">
                 <Users size={14} className="mx-auto mb-1 text-red-500" />
-                <p className="text-xs font-black">{Number(userProfile.youtubeStats?.subscriberCount).toLocaleString()}</p>
+                <p className="text-xs font-black">{Number(userProfile.youtubeStats?.subscriberCount || 0).toLocaleString()}</p>
                 <p className="text-[8px] text-muted-foreground uppercase font-bold">Subs</p>
             </div>
             <div className="bg-black/40 p-3 rounded-2xl border border-white/5 text-center">
                 <TrendingUp size={14} className="mx-auto mb-1 text-green-500" />
-                <p className="text-xs font-black">{Number(userProfile.youtubeStats?.viewCount).toLocaleString()}</p>
+                <p className="text-xs font-black">{Number(userProfile.youtubeStats?.viewCount || 0).toLocaleString()}</p>
                 <p className="text-[8px] text-muted-foreground uppercase font-bold">Views</p>
             </div>
             <div className="bg-black/40 p-3 rounded-2xl border border-white/5 text-center">
                 <PlaySquare size={14} className="mx-auto mb-1 text-blue-500" />
-                <p className="text-xs font-black">{userProfile.youtubeStats?.videoCount}</p>
+                <p className="text-xs font-black">{userProfile.youtubeStats?.videoCount || 0}</p>
                 <p className="text-[8px] text-muted-foreground uppercase font-bold">Videos</p>
             </div>
-        </div>
-
-        <div className="bg-blue-500/5 border border-blue-500/10 p-3 rounded-xl flex items-start gap-2">
-            <AlertCircle size={12} className="text-blue-400 shrink-0 mt-0.5" />
-            <p className="text-[9px] text-blue-200/60 font-medium leading-relaxed italic">
-                "Note: Direct earnings transfer is managed by Google AdSense. We verify stats to reward top creators in A.snap."
-            </p>
         </div>
       </div>
     );
@@ -127,7 +128,7 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
         <div className="space-y-1">
             <h3 className="text-lg font-black uppercase tracking-tighter">YouTube Sync</h3>
             <p className="text-xs text-muted-foreground font-medium px-4">
-                Connect your channel to verify your audience and unlock premium creator badges.
+                Connect your channel to unlock A.snap rewards and earnings.
             </p>
         </div>
         <Button 
@@ -135,9 +136,8 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
             disabled={isLoading}
             className="w-full h-14 bg-red-600 hover:bg-red-700 text-white font-black uppercase rounded-2xl shadow-lg active:scale-95 transition-all"
         >
-            {isLoading ? <Loader2 className="animate-spin" /> : "Connect Official Channel"}
+            {isLoading ? <Loader2 className="animate-spin" /> : "Link My Channel"}
         </Button>
-        <p className="text-[8px] text-muted-foreground font-bold uppercase tracking-widest">Powered by Google Cloud API</p>
     </div>
   );
 }
