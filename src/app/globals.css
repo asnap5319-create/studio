@@ -40,7 +40,7 @@
   * {
     @apply border-border;
     -webkit-tap-highlight-color: transparent;
-    font-style: normal !important;
+    font-style: normal !important; /* अभिषेक भाई, यहाँ से तिरछापन जड़ से खत्म */
   }
   body {
     @apply bg-background text-foreground;
@@ -49,8 +49,7 @@
     font-style: normal !important;
   }
   
-  /* Force all headings and text to be straight */
-  h1, h2, h3, h4, h5, h6, p, span, div, button, input, textarea {
+  h1, h2, h3, h4, h5, h6, p, span, div, button, input, textarea, a {
     font-style: normal !important;
   }
 }

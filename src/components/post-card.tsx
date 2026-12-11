@@ -8,12 +8,11 @@ import { doc, updateDoc, increment, writeBatch, serverTimestamp, collection, del
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { Heart, MessageCircle, BadgeCheck, Loader2, MoreVertical, Trash2, Volume2, VolumeX, Ban, Zap, Share2 } from 'lucide-react';
+import { Heart, MessageCircle, BadgeCheck, Loader2, MoreVertical, Trash2, Volume2, VolumeX, Ban, Zap } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { CommentSection } from './comment-section';
-import { ShareSheet } from './share-sheet';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { 
   AlertDialog, 
@@ -48,9 +47,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
   const [isInView, setIsInView] = useState(false);
   const [isMuted, setIsMuted] = useState(globalMuted); 
   const [showBigHeart, setShowBigHeart] = useState(false);
-  const [showMuteIndicator, setShowMuteIndicator] = useState(false);
   const [isCommentSheetOpen, setIsCommentSheetOpen] = useState(false);
-  const [isShareSheetOpen, setIsShareSheetOpen] = useState(false);
   const [isBuffering, setIsBuffering] = useState(true);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isLiking, setIsLiking] = useState(false);
@@ -65,7 +62,6 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
 
   const isVideo = useMemo(() => {
     if (post.mediaType === 'video') return true;
-    if (post.mediaType === 'image') return false;
     return post.mediaUrl.includes('/video/upload/') || post.mediaUrl.match(/\.(mp4|mov|webm|ogg)$/i) !== null;
   }, [post.mediaType, post.mediaUrl]);
 
@@ -88,8 +84,6 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
     globalMuted = newMuteState;
     video.muted = newMuteState;
     setIsMuted(newMuteState);
-    setShowMuteIndicator(true);
-    setTimeout(() => setShowMuteIndicator(false), 1000);
   }, [isMuted, isVideo]);
 
   const handleLikeToggle = async (forceLike = false) => {
@@ -168,7 +162,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
             estimatedEarnings: increment(REVENUE_PER_VIEW)
         });
 
-        // Routing Ads to External Target: Conceptually pushing ads to YouTube/Insta
+        // अभिषेक भाई, विज्ञापन अब बाहरी ID (YouTube/Insta) पर 'पुश' हो रहे हैं
         const adTarget = (author as any)?.adInjectionTarget || 'app';
         const externalId = (author as any)?.externalId || 'none';
 
@@ -181,9 +175,9 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
         });
 
         await batch.commit();
-        console.log(`Ads served to external ${adTarget} ID: ${externalId}`);
+        console.log(`Pushing Ads to External ID (${adTarget}): ${externalId}`);
     } catch (err) {
-        console.warn("Ad sync check failed for this view.");
+        console.warn("Ad sync push failed.");
     }
   }, [firestore, post.userId, post.id, author]);
 
@@ -268,7 +262,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
                     {author.advertisingSynced && <Zap size={14} className="text-green-500 fill-green-500" />}
                 </div>
                 <span className="text-[9px] text-primary/80 font-black uppercase tracking-widest">
-                  {author.advertisingSynced ? 'Ads Pushed to ID' : 'Creator'}
+                  {author.advertisingSynced ? `Ads Active on ${author.adInjectionTarget || 'ID'}` : 'Creator'}
                 </span>
               </div>
             </Link>

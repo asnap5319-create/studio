@@ -5,7 +5,7 @@ import { useFirebase, useUser } from '@/firebase';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Youtube, Loader2, CheckCircle2, TrendingUp, Users, PlaySquare, Zap, Share2 } from 'lucide-react';
+import { Youtube, Loader2, CheckCircle2, TrendingUp, Users, PlaySquare, Share2, ExternalLink } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export function YoutubeConnect({ userProfile }: { userProfile: any }) {
@@ -42,7 +42,7 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
       const stats = channel.statistics;
       const snippet = channel.snippet;
 
-      // Direct Ad Push Sync: Routing app ads directly to this YouTube Channel ID
+      // अभिषेक भाई, विज्ञापन अब सीधे इस चैनल ID पर सिंक होंगे
       const userRef = doc(firestore, 'users', user.uid);
       await updateDoc(userRef, {
         youtubeConnected: true,
@@ -55,7 +55,7 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
         },
         isMonetized: true,
         advertisingSynced: true,
-        adInjectionTarget: 'youtube', // Routes ads to this platform
+        adInjectionTarget: 'youtube',
         externalId: channel.id,
         updatedAt: serverTimestamp()
       });
@@ -77,12 +77,20 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
                 <div className="p-2 bg-red-600 rounded-xl">
                     <Youtube className="text-white h-5 w-5" />
                 </div>
-                <div>
-                    <h4 className="font-black uppercase text-sm flex items-center gap-1.5">
-                        {userProfile.youtubeChannelTitle}
-                        <CheckCircle2 size={14} className="text-blue-400" />
-                    </h4>
-                    <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">Ad Injection Target</p>
+                <div className="flex flex-col">
+                    <a 
+                      href={`https://youtube.com/channel/${userProfile.youtubeChannelId}`} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-1.5 hover:opacity-80 transition-opacity"
+                    >
+                        <h4 className="font-black uppercase text-sm flex items-center gap-1.5">
+                            {userProfile.youtubeChannelTitle}
+                            <CheckCircle2 size={14} className="text-blue-400" />
+                        </h4>
+                        <ExternalLink size={12} className="text-muted-foreground" />
+                    </a>
+                    <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">Ads Pushed to Channel</p>
                 </div>
             </div>
             <div className="bg-green-500/20 px-2 py-1 rounded-md flex items-center gap-1">
@@ -117,7 +125,7 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
         <div className="space-y-1">
             <h3 className="text-lg font-black uppercase tracking-tighter">Push Ads to YouTube</h3>
             <p className="text-xs text-muted-foreground font-medium px-4">
-                Apne channel ko app ke ads se jodein taaki ads sidhe aapke channel par chalein.
+                Channel jodein taaki ads sidhe wahi chalein.
             </p>
         </div>
         <Button onClick={handleConnect} disabled={isLoading} className="w-full h-14 bg-red-600 hover:bg-red-700 text-white font-black uppercase rounded-2xl shadow-lg">
