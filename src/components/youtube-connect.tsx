@@ -94,7 +94,7 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
                 </div>
             </div>
             <div className="bg-green-500/20 px-2 py-1 rounded-md flex items-center gap-1">
-                <Share2 size={10} className="text-green-500" />
+                <Share2 size(10) className="text-green-500" />
                 <span className="text-[8px] font-black uppercase text-green-500">Active</span>
             </div>
         </div>
