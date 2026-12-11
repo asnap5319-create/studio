@@ -18,10 +18,10 @@ export function Logo({ className }: { className?: string }) {
       <path 
         d="M150 400 L256 100 L362 400 M210 320 L302 320" 
         stroke="white" 
-        stroke-width="60" 
+        strokeWidth="60" 
         fill="none" 
-        stroke-linecap="round" 
-        stroke-linejoin="round"
+        strokeLinecap="round" 
+        strokeLinejoin="round"
       />
       <circle cx="390" cy="120" r="40" fill="white" />
     </svg>
