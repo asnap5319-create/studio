@@ -35,7 +35,7 @@ function HomeContent() {
         hasInitialized.current = true;
       } else {
         // अगर डेटा अपडेट होता है (जैसे लाइक्स बढ़े), तो सिर्फ़ पुराने डेटा को अपडेट करेंगे
-        // बिना क्रम (order) बदले
+        // बिना क्रम (order) बदले ताकि फीड जंप न करे
         setDisplayPosts(prev => prev.map(dp => {
           const updated = rawPosts.find(rp => rp.id === dp.id);
           return updated ? { ...dp, ...updated } : dp;
@@ -86,7 +86,7 @@ function HomeContent() {
             <div className="space-y-2">
                 <h3 className="text-xl font-black uppercase italic text-white/40 tracking-tight">Feed is Empty</h3>
                 <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest max-w-[200px] mx-auto leading-relaxed">
-                    अभिषेक भाई, रामायण की पहली वीडियो अपलोड करो और जलवा दिखाओ! 🎬
+                    अभिषेक भाई, अपनी पहली वीडियो अपलोड करो और जलवा दिखाओ! 🎬
                 </p>
             </div>
           </div>

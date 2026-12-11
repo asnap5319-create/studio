@@ -146,7 +146,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
         if (isInView) {
             video.muted = globalMuted;
             setIsMuted(globalMuted);
-            // अभिषेक भाई, यहाँ से currentTime = 0 हटा दिया है ताकि वीडियो झटके न ले
+            // अभिषेक भाई, हमने यहाँ से रीसेट को हटा दिया है ताकि वीडियो झटके न ले
             video.play().then(() => {
                 if (!viewCounted.current) {
                     viewCounted.current = true;
