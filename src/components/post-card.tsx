@@ -130,9 +130,9 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
 
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => { 
-        // Strict 0.8 threshold ensures audio doesn't overlap
-        setIsInView(entry.isIntersecting && entry.intersectionRatio >= 0.8); 
-    }, { threshold: [0, 0.8, 1.0] });
+        // 0.6 threshold is better for detection
+        setIsInView(entry.isIntersecting && entry.intersectionRatio >= 0.6); 
+    }, { threshold: [0, 0.6, 1.0] });
     if (cardRef.current) observer.observe(cardRef.current);
     return () => observer.disconnect();
   }, []);
@@ -147,7 +147,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
         if (isInView) {
             video.muted = globalMuted;
             setIsMuted(globalMuted);
-            video.currentTime = 0; // Reset video to start on scroll
+            video.currentTime = 0; 
             video.play().then(() => {
                 if (!viewCounted.current) {
                     viewCounted.current = true;

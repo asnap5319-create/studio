@@ -6,10 +6,11 @@ import { PostCard } from '@/components/post-card';
 import { Loader2, Clapperboard, Sparkles } from 'lucide-react';
 import type { Post } from '@/models/post';
 import { BottomNav } from '@/components/bottom-nav';
-import { Suspense, useMemo } from 'react';
+import { Suspense, useMemo, useState, useEffect } from 'react';
 
 function HomeContent() {
   const { firestore } = useFirebase();
+  const [displayPosts, setDisplayPosts] = useState<Post[]>([]);
 
   // Fetch the latest 50 posts
   const reelsQuery = useMemoFirebase(() => 
@@ -19,19 +20,28 @@ function HomeContent() {
 
   const { data: rawPosts, isLoading } = useCollection<Post>(reelsQuery);
 
-  // अभिषेक भाई, यहाँ हम वीडियो को "शफल" कर रहे हैं ताकि हर बार अलग क्रम दिखे
-  const shuffledPosts = useMemo(() => {
-    if (!rawPosts) return [];
-    // Fisher-Yates Shuffle Algorithm for a truly random feel
-    const posts = [...rawPosts];
-    for (let i = posts.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [posts[i], posts[j]] = [posts[j], posts[i]];
+  // अभिषेक भाई, यहाँ हमने "स्टेबल शफल" लगा दिया है।
+  // अब वीडियो का क्रम सिर्फ़ एक बार तय होगा, ताकि फीड बीच में "कूदे" नहीं।
+  useEffect(() => {
+    if (rawPosts && rawPosts.length > 0 && displayPosts.length === 0) {
+      const posts = [...rawPosts];
+      // Fisher-Yates Shuffle Algorithm
+      for (let i = posts.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [posts[i], posts[j]] = [posts[j], posts[i]];
+      }
+      setDisplayPosts(posts);
+    } else if (rawPosts && displayPosts.length > 0) {
+      // अगर नए पोस्ट आए हैं, तो पुराने ऑर्डर को डिस्टर्ब किए बिना डेटा अपडेट करेंगे
+      const updatedPosts = displayPosts.map(dp => {
+        const fresh = rawPosts.find(rp => rp.id === dp.id);
+        return fresh ? { ...dp, ...fresh } : dp;
+      });
+      setDisplayPosts(updatedPosts);
     }
-    return posts;
-  }, [rawPosts]);
+  }, [rawPosts, displayPosts.length]);
 
-  if (isLoading) {
+  if (isLoading && displayPosts.length === 0) {
     return (
       <div className="h-screen bg-black flex flex-col items-center justify-center gap-6">
           <div className="relative">
@@ -59,13 +69,13 @@ function HomeContent() {
       </div>
 
       <div className="h-full w-full snap-y snap-mandatory overflow-y-scroll scrollbar-hide">
-        {shuffledPosts.length > 0 ? (
-          shuffledPosts.map((post) => (
+        {displayPosts.length > 0 ? (
+          displayPosts.map((post) => (
             <div key={post.id} className="h-full w-full snap-start snap-always">
               <PostCard post={post} />
             </div>
           ))
-        ) : (
+        ) : !isLoading && (
           <div className="h-full flex flex-col items-center justify-center text-center p-10 gap-6">
             <div className="w-24 h-24 bg-white/5 rounded-[2.5rem] flex items-center justify-center border border-white/10">
                 <Clapperboard className="w-12 h-12 text-muted-foreground opacity-20" />
