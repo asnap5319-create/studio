@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
@@ -7,11 +6,12 @@ import { PostCard } from '@/components/post-card';
 import { Loader2, Clapperboard, Sparkles } from 'lucide-react';
 import type { Post } from '@/models/post';
 import { BottomNav } from '@/components/bottom-nav';
+import { useMemo } from 'react';
 
 /**
  * Reels Feed Page
  * Displays a full-screen vertical scroll of short videos.
- * Perfect for the user's Ramayan/Religious edits.
+ * With Shuffled Discovery Mode.
  */
 export default function ReelsPage() {
   const { firestore } = useFirebase();
@@ -21,7 +21,18 @@ export default function ReelsPage() {
     [firestore]
   );
 
-  const { data: posts, isLoading } = useCollection<Post>(reelsQuery);
+  const { data: rawPosts, isLoading } = useCollection<Post>(reelsQuery);
+
+  // Shuffle logic for fresh experience
+  const shuffledPosts = useMemo(() => {
+    if (!rawPosts) return [];
+    const posts = [...rawPosts];
+    for (let i = posts.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [posts[i], posts[j]] = [posts[j], posts[i]];
+    }
+    return posts;
+  }, [rawPosts]);
 
   if (isLoading) {
     return (
@@ -51,8 +62,8 @@ export default function ReelsPage() {
       </div>
 
       <div className="h-full w-full snap-y snap-mandatory overflow-y-scroll scrollbar-hide">
-        {posts && posts.length > 0 ? (
-          posts.map((post) => (
+        {shuffledPosts.length > 0 ? (
+          shuffledPosts.map((post) => (
             <div key={post.id} className="h-full w-full snap-start snap-always">
               <PostCard post={post} />
             </div>

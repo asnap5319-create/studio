@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
@@ -7,17 +6,30 @@ import { PostCard } from '@/components/post-card';
 import { Loader2, Clapperboard, Sparkles } from 'lucide-react';
 import type { Post } from '@/models/post';
 import { BottomNav } from '@/components/bottom-nav';
-import { Suspense } from 'react';
+import { Suspense, useMemo } from 'react';
 
 function HomeContent() {
   const { firestore } = useFirebase();
 
+  // Fetch the latest 50 posts
   const reelsQuery = useMemoFirebase(() => 
     firestore ? query(collectionGroup(firestore, 'posts'), orderBy('createdAt', 'desc'), limit(50)) : null, 
     [firestore]
   );
 
-  const { data: posts, isLoading } = useCollection<Post>(reelsQuery);
+  const { data: rawPosts, isLoading } = useCollection<Post>(reelsQuery);
+
+  // अभिषेक भाई, यहाँ हम वीडियो को "शफल" कर रहे हैं ताकि हर बार अलग क्रम दिखे
+  const shuffledPosts = useMemo(() => {
+    if (!rawPosts) return [];
+    // Fisher-Yates Shuffle Algorithm for a truly random feel
+    const posts = [...rawPosts];
+    for (let i = posts.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [posts[i], posts[j]] = [posts[j], posts[i]];
+    }
+    return posts;
+  }, [rawPosts]);
 
   if (isLoading) {
     return (
@@ -47,8 +59,8 @@ function HomeContent() {
       </div>
 
       <div className="h-full w-full snap-y snap-mandatory overflow-y-scroll scrollbar-hide">
-        {posts && posts.length > 0 ? (
-          posts.map((post) => (
+        {shuffledPosts.length > 0 ? (
+          shuffledPosts.map((post) => (
             <div key={post.id} className="h-full w-full snap-start snap-always">
               <PostCard post={post} />
             </div>
