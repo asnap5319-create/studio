@@ -158,9 +158,9 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
   useEffect(() => {
     const observer = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
-        setIsInView(entry.isIntersecting && entry.intersectionRatio >= 0.8);
+        setIsInView(entry.isIntersecting && entry.intersectionRatio >= 0.9);
       });
-    }, { threshold: [0, 0.5, 0.8, 1.0] });
+    }, { threshold: [0, 0.5, 0.9, 1.0] });
     
     if (cardRef.current) observer.observe(cardRef.current);
     return () => observer.disconnect();

@@ -188,7 +188,7 @@ function StoryViewer({
                         <AvatarFallback>{author?.username?.[0]}</AvatarFallback>
                     </Avatar>
                     <div>
-                        <p className="text-white text-xs font-black uppercase italic drop-shadow-md">
+                        <p className="text-white text-xs font-black uppercase drop-shadow-md">
                             {author?.username}
                         </p>
                         <p className="text-[8px] text-white/60 font-bold uppercase tracking-widest">A.snap Reel</p>
@@ -237,7 +237,7 @@ function StoryViewer({
                             </SheetTrigger>
                             <SheetContent side="bottom" className="h-[60vh] p-0 rounded-t-[3rem] bg-background border-none z-[1100]">
                                 <SheetHeader className="p-6 border-b border-border/50">
-                                    <SheetTitle className="text-center font-black uppercase italic tracking-tighter text-xl">Liked by</SheetTitle>
+                                    <SheetTitle className="text-center font-black uppercase tracking-tighter text-xl">Liked by</SheetTitle>
                                 </SheetHeader>
                                 <div className="flex-1 overflow-y-auto px-4 pb-20 scrollbar-hide">
                                     <LikesList postId={post.id} postOwnerId={post.userId} />

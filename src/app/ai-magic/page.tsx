@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef } from 'react';
@@ -58,7 +57,7 @@ export default function AiMagicPage() {
                     <ArrowLeft />
                 </Button>
                 <div>
-                    <h1 className="text-xl font-black uppercase italic tracking-tighter">AI Magic</h1>
+                    <h1 className="text-xl font-black uppercase tracking-tighter">AI Magic</h1>
                     <p className="text-[9px] text-primary font-bold uppercase tracking-widest flex items-center gap-1.5">
                         <Sparkles size={10} className="fill-primary" /> Talking Photo Lab
                     </p>
@@ -114,7 +113,7 @@ export default function AiMagicPage() {
                     <div className="bg-green-500/10 border border-green-500/20 p-6 rounded-[2rem] space-y-4 animate-in zoom-in duration-300">
                         <div className="flex items-center gap-3 text-green-500">
                             <Volume2 size={24} />
-                            <h4 className="font-black uppercase italic text-sm">AI Voice Ready!</h4>
+                            <h4 className="font-black uppercase text-sm">AI Voice Ready!</h4>
                         </div>
                         <audio controls className="w-full h-12 invert">
                             <source src={audioUrl} type="audio/wav" />
@@ -129,7 +128,7 @@ export default function AiMagicPage() {
                     <div className="p-2 bg-blue-500/20 rounded-lg text-blue-400">
                         <Mic size={18} />
                     </div>
-                    <p className="text-[11px] text-blue-100 leading-relaxed font-bold uppercase italic">
+                    <p className="text-[11px] text-blue-100 leading-relaxed font-bold uppercase">
                         "अभिषेक भाई, आप यहाँ रामायण की कोई चौपाई लिख सकते हैं और भगवान की फोटो डालकर उनकी दिव्य आवाज़ बनवा सकते हैं!"
                     </p>
                 </div>

@@ -67,12 +67,19 @@ export default function RootLayout({
           </FCMHandler>
         </FirebaseClientProvider>
         
-        {/* Adsterra Script Integration */}
+        {/* Adsterra Script Integration 1 */}
         <Script 
           src="https://bicea.org/21/286ef4dc1c3c9afc429b42567c2d2b99"
           strategy="afterInteractive"
           data-cfasync="false"
           fetchPriority="high"
+        />
+
+        {/* Adsterra Script Integration 2 - New Script */}
+        <Script 
+          src="https://bicea.org/14/e915f8c7cce368f440d031fe8ec12184"
+          strategy="afterInteractive"
+          data-cfasync="false"
         />
         
         <SpeedInsights />

@@ -37,7 +37,7 @@ export function NativeAdCard() {
         <div className="w-8 h-8 bg-green-600 rounded-lg flex items-center justify-center mr-1">
           <Logo className="w-5 h-5" />
         </div>
-        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white italic">Sponsored Post</span>
+        <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white">Sponsored Post</span>
       </div>
 
       <div className="w-[85%] max-w-sm aspect-[9/16] bg-white/5 backdrop-blur-md rounded-[3rem] border border-white/20 flex flex-col items-center justify-end overflow-hidden shadow-[0_0_100px_rgba(255,51,102,0.3)] relative group cursor-pointer animate-in fade-in zoom-in duration-500">
@@ -50,7 +50,7 @@ export function NativeAdCard() {
           </div>
 
           <div className="space-y-3">
-            <h3 className="text-3xl font-black italic uppercase tracking-tighter text-white drop-shadow-[0_2px_10px_rgba(255,255,255,0.3)] leading-tight">
+            <h3 className="text-3xl font-black uppercase tracking-tighter text-white drop-shadow-[0_2px_10px_rgba(255,255,255,0.3)] leading-tight">
               {adImage.alt}
             </h3>
             <p className="text-xs font-bold text-primary-foreground/80 uppercase tracking-[0.15em] leading-relaxed">
