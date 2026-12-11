@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
@@ -102,36 +103,64 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
     setTimeout(() => setShowMuteIndicator(false), 1000);
   }, [isMuted, isVideo]);
 
-  const handleLikeToggle = async () => {
+  const handleLikeToggle = async (forceLike = false) => {
     if (!user) { router.push('/login?auth=true'); return; }
     if (!firestore || isLiking) return;
-    setIsLiking(true);
+    
+    // Instagram Style: Double tap only likes (doesn't unlike), and shows animation
+    if (forceLike && isLiked) {
+        setShowBigHeart(true);
+        setTimeout(() => setShowBigHeart(false), 800);
+        return;
+    }
+
     const wasLiked = isLiked;
-    setLocalLikeCount(prev => wasLiked ? Math.max(0, prev - 1) : prev + 1);
-    if (!wasLiked) { setShowBigHeart(true); setTimeout(() => setShowBigHeart(false), 800); }
+    const shouldLike = forceLike ? true : !wasLiked;
+
+    if (shouldLike === wasLiked && !forceLike) return;
+
+    setIsLiking(true);
+    setLocalLikeCount(prev => shouldLike ? prev + 1 : Math.max(0, prev - 1));
+    
+    if (shouldLike) {
+        setShowBigHeart(true);
+        setTimeout(() => setShowBigHeart(false), 800);
+    }
+
     try {
       const batch = writeBatch(firestore);
       const postRef = doc(firestore, 'users', post.userId, 'posts', post.id);
       const likeDocRef = doc(firestore, 'users', post.userId, 'posts', post.id, 'likes', user.uid);
-      if (wasLiked) { batch.update(postRef, { likeCount: increment(-1) }); batch.delete(likeDocRef); }
-      else {
+      
+      if (!shouldLike) {
+        batch.update(postRef, { likeCount: increment(-1) });
+        batch.delete(likeDocRef);
+      } else {
         batch.update(postRef, { likeCount: increment(1) });
         batch.set(likeDocRef, { userId: user.uid, createdAt: serverTimestamp() });
         if (post.userId !== user.uid) {
             batch.set(doc(collection(firestore, 'users', post.userId, 'notifications')), {
-                type: 'like', senderId: user.uid, recipientId: post.userId, postId: post.id, read: false, createdAt: serverTimestamp(),
+                type: 'like', 
+                senderId: user.uid, 
+                recipientId: post.userId, 
+                postId: post.id, 
+                read: false, 
+                createdAt: serverTimestamp(),
             });
         }
       }
       await batch.commit(); 
-    } catch (e) { setLocalLikeCount(prev => wasLiked ? prev + 1 : Math.max(0, prev - 1)); }
-    finally { setIsLiking(false); }
+    } catch (e) { 
+        console.error("Like Error:", e);
+        setLocalLikeCount(prev => shouldLike ? Math.max(0, prev - 1) : prev + 1); 
+    } finally { 
+        setIsLiking(false); 
+    }
   };
 
   useEffect(() => {
     const observer = new IntersectionObserver((entries) => {
       entries.forEach(entry => {
-        // Strict threshold: Only play if 80% visible to avoid dual-play
         setIsInView(entry.isIntersecting && entry.intersectionRatio >= 0.8);
       });
     }, { threshold: [0, 0.5, 0.8, 1.0] });
@@ -179,8 +208,18 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
   return (
     <div ref={cardRef} className="relative w-full h-full bg-black overflow-hidden flex flex-col justify-center select-none" 
       onClick={() => {
-        if (tapTimerRef.current) { clearTimeout(tapTimerRef.current); tapTimerRef.current = null; handleLikeToggle(); }
-        else { tapTimerRef.current = setTimeout(() => { if(isVideo) toggleMute(); tapTimerRef.current = null; }, 250); }
+        if (tapTimerRef.current) { 
+            // Double Tap Detected
+            clearTimeout(tapTimerRef.current); 
+            tapTimerRef.current = null; 
+            handleLikeToggle(true); 
+        } else { 
+            // Single Tap Detected - wait to see if it's a double tap
+            tapTimerRef.current = setTimeout(() => { 
+                if(isVideo) toggleMute(); 
+                tapTimerRef.current = null; 
+            }, 300); 
+        }
       }}
     >
       {isVideo ? (
@@ -217,8 +256,8 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
       )}
 
       {showBigHeart && (
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30">
-          <Heart className="w-32 h-32 text-primary fill-primary animate-heart-pop" />
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-[100]">
+          <Heart className="w-32 h-32 text-primary fill-primary animate-heart-pop drop-shadow-[0_0_30px_rgba(255,51,102,0.8)]" />
         </div>
       )}
 
@@ -253,7 +292,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
 
       <div className="absolute right-4 bottom-28 flex flex-col gap-7 z-30" onClick={(e) => e.stopPropagation()}>
             <div className="flex flex-col items-center group">
-                <button className="text-white transition-all active:scale-150" onClick={handleLikeToggle}>
+                <button className="text-white transition-all active:scale-150" onClick={() => handleLikeToggle()}>
                     <Heart className={cn("h-8 w-8 drop-shadow-2xl transition-all", isLiked ? "fill-primary text-primary scale-110" : "text-white")} />
                 </button>
                 <span className="text-[10px] font-black mt-1 drop-shadow-md text-white">{localLikeCount}</span>

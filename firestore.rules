@@ -17,12 +17,12 @@ service cloud.firestore {
       );
     }
 
-    // Master Admin Bypass - Allows admin to manage everything
+    // Master Admin Bypass
     match /{allPaths=**} {
       allow read, write: if isAdmin();
     }
 
-    // Global rule for Posts - Critical for Home Feed (Collection Group)
+    // Global rule for Posts - Critical for Home Feed
     match /{path=**}/posts/{postId} {
       allow read, list: if true;
     }
@@ -32,20 +32,50 @@ service cloud.firestore {
       allow read, get: if true;
       allow write, update: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
 
-      // Sub-collections under users (like individual posts, notifications)
-      match /{collectionName}/{docId} {
-        allow read, list: if true;
-        allow write, create, delete, update: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+      // Posts sub-collection with granular permissions
+      match /posts/{postId} {
+        allow read: if true;
+        // Allow anyone to update specific metadata fields (likes, views, etc.)
+        allow update: if isAuthenticated() && (
+          request.auth.uid == userId || 
+          isAdmin() || 
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likeCount', 'viewCount', 'commentCount', 'adImpressions', 'estimatedEarnings'])
+        );
+        allow create, delete: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+
+        // Likes on posts
+        match /likes/{likerId} {
+          allow read: if true;
+          allow write: if isAuthenticated() && (request.auth.uid == likerId || isAdmin());
+        }
+
+        // Comments on posts
+        match /comments/{commentId} {
+          allow read: if true;
+          allow create: if isAuthenticated();
+          allow update, delete: if isAuthenticated() && (request.auth.uid == resource.data.userId || isAdmin());
+
+          // Likes on comments
+          match /likes/{likerId} {
+            allow read: if true;
+            allow write: if isAuthenticated() && (request.auth.uid == likerId || isAdmin());
+          }
+        }
+      }
+
+      // Notifications
+      match /notifications/{notifId} {
+        allow read: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+        allow create: if isAuthenticated();
+        allow update: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
       }
     }
 
     // Messaging & Chats
     match /chats/{chatId} {
-      // Allow read/list if the user is a participant in the chat data
       allow read, list: if isAuthenticated() && (
         (resource != null && request.auth.uid in resource.data.participants) || 
         isAdmin() ||
-        // Allow fallback for direct document access by ID split
         request.auth.uid in chatId.split('_')
       );
       
@@ -56,29 +86,18 @@ service cloud.firestore {
       );
       
       match /messages/{messageId} {
-        // Read access to messages depends on being a participant in the parent chat
         allow read: if isAuthenticated() && (
-          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants || 
+          get(/databases/$(database)/documents/chats/$(chatId)).data.participants.hasAny([request.auth.uid]) || 
           isAdmin()
         );
         allow write, create: if isAuthenticated() && (
-          request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants || 
+          get(/databases/$(database)/documents/chats/$(chatId)).data.participants.hasAny([request.auth.uid]) || 
           isAdmin()
         );
       }
     }
     
-    // System collections
-    match /system/{docId} {
-      allow read, write: if isAdmin();
-    }
-
-    match /support_tickets/{ticketId} {
-      allow create: if isAuthenticated();
-      allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
-    }
-    
-    // Global User Followers/Following access
+    // Global User Followers/Following
     match /user_followers/{userId}/followers/{followerId} {
       allow read, list: if true;
       allow write: if isAuthenticated() && (request.auth.uid == followerId || isAdmin());
@@ -87,6 +106,11 @@ service cloud.firestore {
     match /user_following/{userId}/following/{followingId} {
       allow read, list: if true;
       allow write: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
+    }
+
+    match /support_tickets/{ticketId} {
+      allow create: if isAuthenticated();
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.userId == request.auth.uid);
     }
   }
 }
