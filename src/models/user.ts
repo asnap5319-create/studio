@@ -11,6 +11,10 @@ export type UserProfile = {
   updatedAt?: any;
   youtubeUrl?: string;
   instagramUrl?: string;
+  // Instagram Connection Fields
+  instagramConnected?: boolean;
+  instagramUsername?: string;
+  instagramFollowers?: number;
   // YouTube Data API Fields
   youtubeConnected?: boolean;
   youtubeChannelId?: string;
@@ -20,4 +24,9 @@ export type UserProfile = {
     viewCount: string;
     videoCount: string;
   };
+  // Monetization Fields
+  totalEarnings?: number;
+  pendingBalance?: number;
+  adImpressions?: number;
+  isMonetized?: boolean;
 };

@@ -7,15 +7,17 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Dialog, DialogContent, DialogTitle, DialogHeader } from "@/components/ui/dialog";
 import { useCollection, useDoc, useFirebase, useMemoFirebase, useUser } from "@/firebase";
 import { collection, doc, query, orderBy } from "firebase/firestore";
-import { MoreVertical, LogOut, BadgeCheck, Loader2, Settings, ShieldCheck, Heart, Clapperboard, Edit2, Youtube } from "lucide-react";
+import { MoreVertical, LogOut, BadgeCheck, Loader2, Settings, ShieldCheck, Heart, Clapperboard, Edit2, Youtube, LayoutDashboard, Share2 } from "lucide-react";
 import { useRouter, useParams } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { EditProfileSheet } from "@/components/edit-profile";
 import { YoutubeConnect } from "@/components/youtube-connect";
+import { InstagramConnect } from "@/components/instagram-connect";
 import type { UserProfile } from "@/models/user";
 import type { Post } from "@/models/post";
 import { BottomNav } from "@/components/bottom-nav";
 import { PostCard } from "@/components/post-card";
+import { ProfileShareSheet } from "@/components/profile-share-sheet";
 import Image from "next/image";
 
 const ADMIN_EMAIL = "asnap5319@gmail.com";
@@ -28,6 +30,7 @@ export default function ProfilePage() {
     const { firestore, auth } = useFirebase();
     
     const [isEditSheetOpen, setIsEditSheetOpen] = useState(false);
+    const [isShareSheetOpen, setIsShareSheetOpen] = useState(false);
     const [selectedPost, setSelectedPost] = useState<Post | null>(null);
 
     const isOwnProfile = user?.uid === userId;
@@ -83,35 +86,59 @@ export default function ProfilePage() {
             <main className="w-full space-y-8 mt-6">
                 <div className="px-4">
                     <div className="flex flex-col items-center text-center gap-4">
-                        <Avatar className="h-24 w-24 border-4 border-secondary shadow-xl">
-                            <AvatarImage src={userProfile?.profileImageUrl} className="object-cover" />
-                            <AvatarFallback className="text-3xl font-black bg-secondary">{userProfile?.username?.[0]?.toUpperCase()}</AvatarFallback>
-                        </Avatar>
+                        <div className="relative">
+                            <Avatar className="h-24 w-24 border-4 border-secondary shadow-xl">
+                                <AvatarImage src={userProfile?.profileImageUrl} className="object-cover" />
+                                <AvatarFallback className="text-3xl font-black bg-secondary">{userProfile?.username?.[0]?.toUpperCase()}</AvatarFallback>
+                            </Avatar>
+                            {userProfile?.isMonetized && (
+                                <div className="absolute -bottom-1 -right-1 bg-green-500 rounded-full p-1 border-4 border-background shadow-lg">
+                                    <DollarSign size={14} className="text-white" />
+                                </div>
+                            )}
+                        </div>
                         <div className="space-y-1">
                             <h2 className="text-xl font-black tracking-tighter uppercase flex items-center justify-center gap-2">
                                 {userProfile?.username}
                                 {isProfileAdmin && <BadgeCheck className="h-5 w-5 text-blue-400" />}
-                                {userProfile?.youtubeConnected && <Youtube className="h-5 w-5 text-red-600 fill-red-600/10" />}
                             </h2>
                             <p className="text-xs text-muted-foreground font-medium max-w-xs mx-auto">{userProfile?.bio || "A.snap Creator🎬"}</p>
                         </div>
                     </div>
 
-                    {isOwnProfile && (
-                        <div className="mt-6 flex gap-2">
-                             <Button 
-                                onClick={() => setIsEditSheetOpen(true)}
-                                className="flex-1 bg-secondary/50 hover:bg-secondary border border-white/5 h-11 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2"
-                             >
-                                <Edit2 size={14} /> Edit Profile
-                             </Button>
-                        </div>
-                    )}
+                    <div className="mt-6 flex gap-2">
+                        {isOwnProfile ? (
+                            <>
+                                <Button 
+                                    onClick={() => router.push(`/profile/${userId}/dashboard`)}
+                                    className="flex-1 bg-primary hover:bg-primary/90 text-white h-11 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2 shadow-lg shadow-primary/20"
+                                >
+                                    <LayoutDashboard size={14} /> Earnings
+                                </Button>
+                                <Button 
+                                    onClick={() => setIsEditSheetOpen(true)}
+                                    className="flex-1 bg-secondary/50 hover:bg-secondary border border-white/5 h-11 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2"
+                                >
+                                    <Edit2 size={14} /> Edit
+                                </Button>
+                            </>
+                        ) : (
+                            <>
+                                <Button className="flex-1 bg-primary text-white h-11 rounded-xl font-black uppercase text-[10px] tracking-widest">
+                                    Follow
+                                </Button>
+                                <Button onClick={() => setIsShareSheetOpen(true)} variant="outline" className="flex-1 border-white/5 bg-secondary/50 h-11 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2">
+                                    <Share2 size={14} /> Share
+                                </Button>
+                            </>
+                        )}
+                    </div>
                 </div>
 
-                {/* YouTube Connection Section */}
+                {/* Dashboard & Socials */}
                 {isOwnProfile && (
-                    <div className="px-4">
+                    <div className="px-4 space-y-4">
+                        <InstagramConnect userProfile={userProfile} />
                         <YoutubeConnect userProfile={userProfile} />
                     </div>
                 )}
@@ -166,7 +193,31 @@ export default function ProfilePage() {
             </Dialog>
 
             <EditProfileSheet open={isEditSheetOpen} onOpenChange={setIsEditSheetOpen} userProfile={userProfile} />
+            
+            <Dialog open={isShareSheetOpen} onOpenChange={setIsShareSheetOpen}>
+                <DialogContent className="p-0 border-0 bg-background w-full max-w-lg h-[60vh] rounded-t-[3rem] overflow-hidden">
+                    <DialogHeader className="sr-only"><DialogTitle>Share Profile</DialogTitle></DialogHeader>
+                    {userProfile && (
+                        <ProfileShareSheet 
+                            targetUserId={userProfile.id} 
+                            targetUsername={userProfile.username} 
+                            targetProfileImage={userProfile.profileImageUrl} 
+                            onClose={() => setIsShareSheetOpen(false)} 
+                        />
+                    )}
+                </DialogContent>
+            </Dialog>
+
             <BottomNav />
         </div>
     );
+}
+
+function DollarSign({ size, className }: { size: number, className?: string }) {
+    return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" className={className}>
+            <line x1="12" y1="1" x2="12" y2="23"></line>
+            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+        </svg>
+    )
 }
