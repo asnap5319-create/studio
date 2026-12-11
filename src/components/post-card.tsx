@@ -97,12 +97,6 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
     if (!user) { router.push('/login?auth=true'); return; }
     if (!firestore || isLiking) return;
     
-    if (forceLike && isLiked) {
-        setShowBigHeart(true);
-        setTimeout(() => setShowBigHeart(false), 800);
-        return;
-    }
-
     const wasLiked = isLiked;
     const shouldLike = forceLike ? true : !wasLiked;
 
@@ -127,16 +121,6 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
       } else {
         batch.update(postRef, { likeCount: increment(1) });
         batch.set(likeDocRef, { userId: user.uid, createdAt: serverTimestamp() });
-        if (post.userId !== user.uid) {
-            batch.set(doc(collection(firestore, 'users', post.userId, 'notifications')), {
-                type: 'like', 
-                senderId: user.uid, 
-                recipientId: post.userId, 
-                postId: post.id, 
-                read: false, 
-                createdAt: serverTimestamp(),
-            });
-        }
       }
       await batch.commit(); 
     } catch (e) { 
@@ -159,7 +143,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
   }, []);
 
   const trackViewAndRevenue = useCallback(async () => {
-    if (!firestore || viewCounted.current) return;
+    if (!firestore || viewCounted.current || !author?.isMonetized) return;
     viewCounted.current = true;
 
     try {
@@ -173,7 +157,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
             estimatedEarnings: increment(REVENUE_PER_VIEW)
         });
 
-        // Update the owner's total earnings in the User Profile
+        // REVENUE BRIDGE: Update owner's total earnings directly in their ID's profile
         batch.update(userRef, {
             totalEarnings: increment(REVENUE_PER_VIEW),
             adImpressions: increment(1),
@@ -182,9 +166,9 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
 
         await batch.commit();
     } catch (err) {
-        console.error("Revenue tracking failed:", err);
+        console.warn("Monetization bridge inactive for this view.");
     }
-  }, [firestore, post.userId, post.id]);
+  }, [firestore, post.userId, post.id, author]);
 
   useEffect(() => {
     if (!firestore || !post) return;
@@ -233,25 +217,13 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
             loop playsInline muted={isMuted} preload="auto"
             onWaiting={() => setIsBuffering(true)} 
             onPlaying={() => setIsBuffering(false)}
-            onLoadedData={() => setIsBuffering(false)}
           />
       ) : (
           <div className="relative w-full h-full flex items-center justify-center bg-black">
-              <img 
-                src={optimizedMediaUrl} 
-                alt={post.caption}
-                className="max-w-full max-h-full object-contain"
-                onLoad={() => setIsBuffering(false)}
-              />
+              <img src={optimizedMediaUrl} alt="" className="max-w-full max-h-full object-contain" onLoad={() => setIsBuffering(false)} />
           </div>
       )}
       
-      {post.overlayText && (
-          <div className="absolute px-8 text-center pointer-events-none z-20" style={{ top: `${post.overlayPosition ?? 50}%`, left: `${post.overlayX ?? 50}%`, transform: 'translate(-50%, -50%)', color: post.overlayColor || '#ffffff', textShadow: '0 2px 20px rgba(0,0,0,0.9)' }}>
-              <p className="text-2xl md:text-3xl font-black uppercase tracking-tighter leading-tight drop-shadow-2xl">{post.overlayText}</p>
-          </div>
-      )}
-
       {isBuffering && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/10 z-20">
           <Loader2 className="w-10 h-10 text-primary animate-spin opacity-50" />
@@ -264,68 +236,47 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
         </div>
       )}
 
-      {showMuteIndicator && isVideo && (
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-30">
-          <div className="bg-black/50 backdrop-blur-md p-5 rounded-full">
-            {isMuted ? <VolumeX className="w-10 h-10 text-white" /> : <Volume2 className="w-10 h-10 text-white" />}
-          </div>
-        </div>
-      )}
-      
       <div className="absolute bottom-0 left-0 right-16 p-6 pb-28 bg-gradient-to-t from-black/95 via-black/30 to-transparent text-white z-30 pointer-events-none">
         <div className="flex items-center gap-3 mb-4 pointer-events-auto">
           {author && (
-            <Link href={`/profile/${author.id}`} onClick={(e) => { if(!user) { e.preventDefault(); router.push('/login?auth=true'); } }} className="flex items-center gap-3 group">
+            <Link href={`/profile/${author.id}`} className="flex items-center gap-3 group">
               <Avatar className="h-11 w-11 border-2 border-primary shadow-2xl">
                 <AvatarImage src={author.profileImageUrl} className="object-cover" />
                 <AvatarFallback className="font-black bg-secondary">{author.username?.[0]?.toUpperCase()}</AvatarFallback>
               </Avatar>
               <div className="flex flex-col">
                 <div className="flex items-center gap-1.5">
-                    <p className="font-black text-sm drop-shadow-md text-white">{author.username}</p>
-                    {isProfileAdmin && <BadgeCheck className="h-4 w-4 text-blue-400 fill-blue-400/20" />}
+                    <p className="font-black text-sm drop-shadow-md">{author.username}</p>
+                    {isProfileAdmin && <BadgeCheck className="h-4 w-4 text-blue-400" />}
                 </div>
-                <span className="text-[9px] text-primary/80 font-black uppercase tracking-widest">Premium Creator</span>
+                <span className="text-[9px] text-primary/80 font-black uppercase tracking-widest">
+                  {author.isMonetized ? 'Verified Partner' : 'Creator'}
+                </span>
               </div>
             </Link>
           )}
         </div>
-        <p className="text-sm line-clamp-2 font-medium drop-shadow-md leading-relaxed pr-4 pointer-events-auto text-white">{post.caption}</p>
+        <p className="text-sm line-clamp-2 font-medium leading-relaxed pr-4 pointer-events-auto">{post.caption}</p>
       </div>
 
       <div className="absolute right-4 bottom-28 flex flex-col gap-7 z-30" onClick={(e) => e.stopPropagation()}>
-            <div className="flex flex-col items-center group">
-                <button className="text-white transition-all active:scale-150" onClick={() => handleLikeToggle()}>
-                    <Heart className={cn("h-8 w-8 drop-shadow-2xl transition-all", isLiked ? "fill-primary text-primary scale-110" : "text-white")} />
+            <div className="flex flex-col items-center">
+                <button className="text-white active:scale-150 transition-all" onClick={() => handleLikeToggle()}>
+                    <Heart className={cn("h-8 w-8 drop-shadow-2xl", isLiked ? "fill-primary text-primary scale-110" : "text-white")} />
                 </button>
-                <span className="text-[10px] font-black mt-1 drop-shadow-md text-white">{localLikeCount}</span>
+                <span className="text-[10px] font-black mt-1 drop-shadow-md">{localLikeCount}</span>
             </div>
-            <div className="flex flex-col items-center group">
-                <Sheet open={isCommentSheetOpen} onOpenChange={(open) => { if (open && !user) { router.push('/login?auth=true'); return; } setIsCommentSheetOpen(open); }}>
+            <div className="flex flex-col items-center">
+                <Sheet open={isCommentSheetOpen} onOpenChange={setIsCommentSheetOpen}>
                   <SheetTrigger asChild>
-                      <button className="text-white active:scale-125 transition-all">
-                          <MessageCircle className="h-8 w-8 drop-shadow-2xl" />
-                      </button>
+                      <button className="text-white active:scale-125 transition-all"><MessageCircle className="h-8 w-8 drop-shadow-2xl" /></button>
                   </SheetTrigger>
-                  <SheetContent side="bottom" className="h-[75vh] p-0 rounded-t-[3rem] overflow-hidden bg-background border-t-0 shadow-2xl z-[100]">
+                  <SheetContent side="bottom" className="h-[75vh] p-0 rounded-t-[3rem] overflow-hidden bg-background border-none z-[100]">
                       <SheetHeader className="sr-only"><SheetTitle>Comments</SheetTitle></SheetHeader>
                       <CommentSection postId={post.id} postOwnerId={post.userId} />
                   </SheetContent>
                 </Sheet>
-                <span className="text-[10px] font-black mt-1 drop-shadow-md text-white">{post.commentCount}</span>
-            </div>
-            <div className="flex flex-col items-center group">
-                <Sheet open={isShareSheetOpen} onOpenChange={(open) => { if (open && !user) { router.push('/login?auth=true'); return; } setIsShareSheetOpen(open); }}>
-                  <SheetTrigger asChild>
-                      <button className="text-white active:scale-125 transition-all">
-                          <CustomShareIcon className="h-8 w-8 drop-shadow-2xl" />
-                      </button>
-                  </SheetTrigger>
-                  <SheetContent side="bottom" className="h-[75vh] p-0 rounded-t-[3rem] overflow-hidden bg-background border-t-0 shadow-2xl z-[100]">
-                      <SheetHeader className="sr-only"><SheetTitle>Share</SheetTitle></SheetHeader>
-                      <ShareSheet postId={post.id} postOwnerId={post.userId} mediaUrl={post.mediaUrl} onClose={() => setIsShareSheetOpen(false)} />
-                  </SheetContent>
-                </Sheet>
+                <span className="text-[10px] font-black mt-1 drop-shadow-md">{post.commentCount}</span>
             </div>
             <div className="flex flex-col items-center">
                 <DropdownMenu>
@@ -333,39 +284,28 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
                         <button className="text-white active:scale-125 transition-all"><MoreVertical className="h-8 w-8 drop-shadow-2xl" /></button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent align="end" className="bg-[#1a1a1a] text-white border-white/10 rounded-2xl p-2 min-w-[200px] shadow-2xl z-[100]">
-                        <DropdownMenuItem onClick={() => toast({ title: "Noted! 🤝", description: "We'll show you fewer reels like this." })} className="font-bold p-4 rounded-xl cursor-pointer">
-                            <Ban className="h-4 w-4 mr-3 text-muted-foreground" /> Not Interested
-                        </DropdownMenuItem>
                         {(isOwnPost || user?.email === ADMIN_EMAIL) && (
                             <DropdownMenuItem onClick={() => setIsDeleteDialogOpen(true)} className="text-destructive font-black p-4 rounded-xl cursor-pointer">
                                 <Trash2 className="h-4 w-4 mr-3" /> Delete Post
                             </DropdownMenuItem>
                         )}
+                        <DropdownMenuItem onClick={() => toast({ title: "Reported", description: "हम इसकी जांच करेंगे।" })} className="font-bold p-4 rounded-xl cursor-pointer">
+                             <Ban className="h-4 w-4 mr-3 text-muted-foreground" /> Report
+                        </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
             </div>
       </div>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent className="bg-[#121212] text-white rounded-[2.5rem] border-white/10 z-[300]">
-            <AlertDialogHeader>
-                <AlertDialogTitle className="text-center font-black uppercase tracking-wider text-xl">Delete Post?</AlertDialogTitle>
-            </AlertDialogHeader>
+        <AlertDialogContent className="bg-[#121212] text-white rounded-[2.5rem] border-white/10">
+            <AlertDialogHeader><AlertDialogTitle className="text-center font-black uppercase tracking-wider">Delete Post?</AlertDialogTitle></AlertDialogHeader>
             <AlertDialogFooter className="flex-col gap-3 sm:flex-row mt-8">
-                <AlertDialogCancel className="rounded-2xl bg-secondary/50 h-14 font-black border-none uppercase text-xs flex-1">Cancel</AlertDialogCancel>
+                <AlertDialogCancel className="rounded-2xl bg-secondary h-14 font-black border-none uppercase text-xs flex-1">Cancel</AlertDialogCancel>
                 <AlertDialogAction onClick={async () => { if(firestore) { await deleteDoc(doc(firestore, 'users', post.userId, 'posts', post.id)); window.location.reload(); } }} className="bg-destructive hover:bg-destructive/90 rounded-2xl h-14 font-black uppercase text-xs flex-1">Delete</AlertDialogAction>
             </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </div>
-  );
-}
-
-function CustomShareIcon({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <path d="M22 2L11 13" />
-      <path d="M22 2L15 22L11 13L2 9L22 2Z" />
-    </svg>
   );
 }

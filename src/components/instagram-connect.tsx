@@ -1,10 +1,11 @@
+
 'use client';
 
 import { useState } from 'react';
 import { useFirebase, useUser } from '@/firebase';
 import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Instagram, Loader2, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { Instagram, Loader2, CheckCircle2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 
@@ -26,16 +27,16 @@ export function InstagramConnect({ userProfile }: { userProfile: any }) {
     try {
       const cleanUsername = igUsername.trim().replace('@', '');
       
-      // Update Firestore with Instagram connection details
+      // Update specific user ID with Instagram details to unlock local revenue
       const userRef = doc(firestore, 'users', user.uid);
       await updateDoc(userRef, {
         instagramConnected: true,
         instagramUsername: cleanUsername,
-        isMonetized: true, // Link unlocks earnings
+        isMonetized: true, // This enables the revenue bridge for this specific ID
         updatedAt: serverTimestamp()
       });
 
-      toast({ title: "Instagram Linked! 📸", description: "आपका प्रोफाइल अब मॉनेटाइजेशन के लिए तैयार है।" });
+      toast({ title: "Instagram Linked! 📸", description: "आपकी ID अब मॉनेटाइजेशन के लिए तैयार है।" });
     } catch (error: any) {
       console.error("IG Connect Error:", error);
       toast({ variant: 'destructive', title: "Connection Failed", description: "डेटाबेस अपडेट करने में दिक्कत हुई।" });
@@ -57,14 +58,10 @@ export function InstagramConnect({ userProfile }: { userProfile: any }) {
                         @{userProfile.instagramUsername}
                         <CheckCircle2 size={14} className="text-blue-400" />
                     </h4>
-                    <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">Verified Profile</p>
+                    <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">Linked to your ID</p>
                 </div>
             </div>
-            <span className="text-[8px] font-black uppercase text-pink-500 bg-pink-500/10 px-2 py-1 rounded-md">Linked</span>
-        </div>
-        <div className="bg-white/5 p-3 rounded-2xl flex items-center justify-between">
-           <span className="text-[10px] font-bold text-muted-foreground uppercase">Revenue Tracking</span>
-           <span className="text-[10px] font-black text-green-500 uppercase">Active</span>
+            <span className="text-[8px] font-black uppercase text-pink-500 bg-pink-500/10 px-2 py-1 rounded-md">Active</span>
         </div>
       </div>
     );
@@ -76,15 +73,15 @@ export function InstagramConnect({ userProfile }: { userProfile: any }) {
             <Instagram className="text-white h-8 w-8" />
         </div>
         <div className="space-y-1">
-            <h3 className="text-lg font-black uppercase tracking-tighter">Instagram Connect</h3>
+            <h3 className="text-lg font-black uppercase tracking-tighter">Connect Instagram</h3>
             <p className="text-xs text-muted-foreground font-medium px-4">
-                Link your Instagram profile to verify your identity and start earning.
+                अपनी ID को Instagram से जोड़ें ताकि आपकी वीडियो का पैसा सिर्फ़ आपकी प्रोफाइल में आए।
             </p>
         </div>
         
         <div className="space-y-3">
             <Input 
-              placeholder="@username" 
+              placeholder="@your_username" 
               value={igUsername}
               onChange={(e) => setIgUsername(e.target.value)}
               className="h-12 bg-black/20 border-white/10 rounded-xl text-center font-bold"

@@ -28,5 +28,5 @@ export type UserProfile = {
   totalEarnings?: number;
   pendingBalance?: number;
   adImpressions?: number;
-  isMonetized?: boolean;
+  isMonetized?: boolean; // True only if accounts are linked
 };
