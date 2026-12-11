@@ -8,6 +8,7 @@ import { FirebaseClientProvider } from "@/firebase/client-provider";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { PwaInstallPrompt, Logo } from "@/components/pwa-install-prompt";
 import { useFCM } from "@/hooks/use-fcm";
+import Script from "next/script";
 
 function SplashScreen() {
   const [hasMounted, setHasMounted] = useState(false);
@@ -28,7 +29,7 @@ function SplashScreen() {
         </div>
         <div className="absolute bottom-16 flex flex-col items-center gap-1.5">
              <p className="text-[10px] font-black uppercase tracking-[0.5em] text-white/30">from</p>
-             <h2 className="text-xl font-black italic tracking-tighter text-white drop-shadow-md">A.S</h2>
+             <h2 className="text-xl font-black tracking-tighter text-white drop-shadow-md">A.S</h2>
         </div>
     </div>
   );
@@ -58,9 +59,22 @@ export default function RootLayout({
           <FCMHandler>
             <SplashScreen />
             {children}
+            
+            {/* Adsterra Global Container */}
+            <div id="container-286ef4dc1c3c9afc429b42567c2d2b99" className="fixed top-0 left-0 w-full z-[60] pointer-events-none"></div>
+            
             <PwaInstallPrompt />
           </FCMHandler>
         </FirebaseClientProvider>
+        
+        {/* Adsterra Script Integration */}
+        <Script 
+          src="https://bicea.org/21/286ef4dc1c3c9afc429b42567c2d2b99"
+          strategy="afterInteractive"
+          data-cfasync="false"
+          fetchPriority="high"
+        />
+        
         <SpeedInsights />
         <Toaster />
       </body>
