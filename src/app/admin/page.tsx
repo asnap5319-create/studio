@@ -41,7 +41,8 @@ export default function AdminPage() {
         return user?.uid === MASTER_ADMIN_UID || user?.email === "asnap5319@gmail.com";
     }, [user]);
 
-    const statsRef = useMemoFirebase(() => firestore ? doc(firestore, 'system', 'stats') : null, [firestore]);
+    // FIX: Only attempt to read system stats if the user is verified as admin
+    const statsRef = useMemoFirebase(() => (firestore && isAdmin) ? doc(firestore, 'system', 'stats') : null, [firestore, isAdmin]);
     const { data: stats, isLoading: isStatsLoading } = useDoc<SystemStats>(statsRef);
 
     if (isUserLoading || !hasMounted) return <div className="flex h-screen items-center justify-center bg-background"><Loader2 className="animate-spin text-primary" /></div>;
@@ -99,9 +100,6 @@ export default function AdminPage() {
                                     {stats?.masterBalance?.toLocaleString() || '0'}
                                 </h3>
                             </div>
-                            <p className="text-[8px] text-white/40 uppercase font-bold tracking-widest mt-2 italic">
-                                "अभिषेक भाई, ऑटो-पे और गेम की सारी कमाई इसी वैल्ट में दिखेगी।"
-                            </p>
                         </div>
 
                         <div className="grid grid-cols-2 gap-6 pt-4 border-t border-white/10">
@@ -115,40 +113,6 @@ export default function AdminPage() {
                             </div>
                         </div>
                     </div>
-                </div>
-
-                {/* AutoPay Settings Summary */}
-                <div className="bg-secondary/40 p-8 rounded-[3rem] border border-white/5 space-y-6">
-                    <div className="flex items-center gap-3">
-                         <div className="p-3 bg-primary/10 rounded-2xl text-primary"><Zap size={24} /></div>
-                         <div>
-                            <h4 className="font-black uppercase italic text-sm">Mandate Control</h4>
-                            <p className="text-[9px] text-muted-foreground uppercase font-bold tracking-widest">Active Subscription Plans</p>
-                         </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div className="p-5 bg-background/50 rounded-2xl border border-white/5 flex items-center justify-between">
-                            <div>
-                                <p className="text-[8px] font-black uppercase text-white/40 mb-1">Trial Fee</p>
-                                <p className="text-lg font-mono font-black text-white">₹1.00</p>
-                            </div>
-                            <span className="text-[10px] font-black uppercase text-green-500">SET</span>
-                        </div>
-                        <div className="p-5 bg-background/50 rounded-2xl border border-white/5 flex items-center justify-between">
-                            <div>
-                                <p className="text-[8px] font-black uppercase text-white/40 mb-1">Monthly Auto-Debit</p>
-                                <p className="text-lg font-mono font-black text-white">₹599.00</p>
-                            </div>
-                            <span className="text-[10px] font-black uppercase text-primary">ACTIVE</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div className="bg-blue-500/10 p-6 rounded-[2.5rem] border border-blue-500/20">
-                     <p className="text-[11px] text-blue-400 font-bold uppercase leading-relaxed italic text-center">
-                        "भाई, कल रात 12:00 बजे जिन यूजर्स का ट्रायल खत्म होगा, उनके ₹599 आपके अकाउंट में सीधे गिरना शुरू हो जाएंगे।"
-                     </p>
                 </div>
             </main>
 

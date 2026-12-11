@@ -17,51 +17,41 @@ service cloud.firestore {
       );
     }
 
-    // Master Admin Bypass
+    // Master Admin Bypass - Allows admin to manage everything
     match /{allPaths=**} {
       allow read, write: if isAdmin();
     }
 
-    match /mandate_requests/{reqId} {
-      allow create: if isAuthenticated();
-      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
+    // Global rule for Posts - Critical for Home Feed (Collection Group)
+    match /{path=**}/posts/{postId} {
+      allow read, list: if true;
     }
 
-    match /deposit_requests/{reqId} {
-      allow create: if isAuthenticated();
-      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow update, delete: if isAdmin();
-    }
-
-    match /withdraw_requests/{reqId} {
-      allow create: if isAuthenticated();
-      allow read: if isAuthenticated() && (resource.data.userId == request.auth.uid || isAdmin());
-      allow update, delete: if isAdmin();
-    }
-
-    match /system/{docId} {
-      allow read, write: if isAdmin();
-    }
-
+    // User Profile Rules
     match /users/{userId} {
       allow read, get: if true;
       allow write, update: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
 
+      // Sub-collections under users (like individual posts, notifications)
       match /{collectionName}/{docId} {
         allow read, list: if true;
         allow write, create, delete, update: if isAuthenticated() && (request.auth.uid == userId || isAdmin());
       }
     }
 
-    match /{path=**}/posts/{postId} {
-      allow read, list: if true;
-    }
-    match /{path=**}/messages/{messageId} {
-      allow read: if isAuthenticated() && (request.auth.uid == resource.data.recipientId || request.auth.uid == resource.data.senderId);
-    }
-    
+    // Messaging & Chats
     match /chats/{chatId} {
       allow read, write: if isAuthenticated() && (request.auth.uid in chatId.split('_') || isAdmin());
+      
+      match /messages/{messageId} {
+        allow read: if isAuthenticated() && (request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants || isAdmin());
+        allow write: if isAuthenticated() && (request.auth.uid in get(/databases/$(database)/documents/chats/$(chatId)).data.participants || isAdmin());
+      }
+    }
+    
+    // System collections
+    match /system/{docId} {
+      allow read, write: if isAdmin();
     }
 
     match /support_tickets/{ticketId} {
