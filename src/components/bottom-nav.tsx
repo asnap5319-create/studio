@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Home, CircleUser, TrendingUp, Play, Sparkles, Crown } from "lucide-react";
+import { Home, CircleUser, Search, PlusCircle, MessageCircle } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -11,10 +11,10 @@ import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
 import type { UserProfile } from "@/models/user";
 
 const navItems = [
-  { href: "/", label: "Game", icon: Home },
-  { href: "/reels", label: "Reels", icon: Play },
-  { href: "/ai-magic", label: "Magic", icon: Sparkles },
-  { href: "/earn", label: "Earn", icon: TrendingUp },
+  { href: "/", label: "Home", icon: Home },
+  { href: "/discover", label: "Search", icon: Search },
+  { href: "/create", label: "Upload", icon: PlusCircle },
+  { href: "/messages", label: "Direct", icon: MessageCircle },
   { href: "/profile", label: "Account", icon: CircleUser },
 ];
 
@@ -36,8 +36,6 @@ export function BottomNav() {
         {navItems.map((item) => {
           const isActive = item.href === "/" ? pathname === "/" : pathname === item.href;
           const isProfile = item.href === "/profile";
-          const isMagic = item.href === "/ai-magic";
-          const isVip = item.href === "/premium";
 
           return (
             <Link
@@ -61,7 +59,6 @@ export function BottomNav() {
                 <item.icon
                   className={cn(
                     "w-5 h-5 transition-all duration-300",
-                    isMagic && isActive ? "text-purple-500 animate-pulse" : "",
                     isActive ? "text-primary scale-110 drop-shadow-[0_0_10px_rgba(255,51,102,0.4)]" : "text-white/40 group-hover:text-white"
                   )}
                 />
