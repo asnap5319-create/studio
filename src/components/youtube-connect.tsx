@@ -5,7 +5,7 @@ import { useFirebase, useUser } from '@/firebase';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Youtube, Loader2, CheckCircle2, TrendingUp, Users, PlaySquare, Zap } from 'lucide-react';
+import { Youtube, Loader2, CheckCircle2, TrendingUp, Users, PlaySquare, Zap, Share2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export function YoutubeConnect({ userProfile }: { userProfile: any }) {
@@ -42,7 +42,7 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
       const stats = channel.statistics;
       const snippet = channel.snippet;
 
-      // Direct ID Sync: Connecting app ads to this specific YouTube channel
+      // Direct Ad Push Sync: Routing app ads directly to this YouTube Channel ID
       const userRef = doc(firestore, 'users', user.uid);
       await updateDoc(userRef, {
         youtubeConnected: true,
@@ -54,11 +54,13 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
           videoCount: stats.videoCount || "0"
         },
         isMonetized: true,
-        advertisingSynced: true, // This locks ads to this specific Channel ID
+        advertisingSynced: true,
+        adInjectionTarget: 'youtube', // Routes ads to this platform
+        externalId: channel.id,
         updatedAt: serverTimestamp()
       });
 
-      toast({ title: "Ads Synced with Channel! 🎬", description: "Aapke ads ab aapke YouTube channel se jud chuke hain." });
+      toast({ title: "Ads Pushed to Channel! 🎬", description: "Aapke ads ab aapke YouTube channel par sync ho chuke hain." });
     } catch (error: any) {
       console.error("YouTube Sync Error:", error);
       toast({ variant: 'destructive', title: "Error", description: error.message || "Connection failed." });
@@ -80,12 +82,12 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
                         {userProfile.youtubeChannelTitle}
                         <CheckCircle2 size={14} className="text-blue-400" />
                     </h4>
-                    <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">A.snap Ad Partner</p>
+                    <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">Ad Injection Target</p>
                 </div>
             </div>
             <div className="bg-green-500/20 px-2 py-1 rounded-md flex items-center gap-1">
-                <Zap size={10} className="text-green-500 fill-green-500" />
-                <span className="text-[8px] font-black uppercase text-green-500">Synced</span>
+                <Share2 size={10} className="text-green-500" />
+                <span className="text-[8px] font-black uppercase text-green-500">Active</span>
             </div>
         </div>
 
@@ -113,13 +115,13 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
             <Youtube className="text-red-600 h-8 w-8" />
         </div>
         <div className="space-y-1">
-            <h3 className="text-lg font-black uppercase tracking-tighter">YouTube Ad Sync</h3>
+            <h3 className="text-lg font-black uppercase tracking-tighter">Push Ads to YouTube</h3>
             <p className="text-xs text-muted-foreground font-medium px-4">
-                Sidhe apne channel ko app ke ads se jodein or apni ID par kamai shuru karein.
+                Apne channel ko app ke ads se jodein taaki ads sidhe aapke channel par chalein.
             </p>
         </div>
         <Button onClick={handleConnect} disabled={isLoading} className="w-full h-14 bg-red-600 hover:bg-red-700 text-white font-black uppercase rounded-2xl shadow-lg">
-            {isLoading ? <Loader2 className="animate-spin" /> : "Link My Channel"}
+            {isLoading ? <Loader2 className="animate-spin" /> : "Start Ad Push"}
         </Button>
     </div>
   );

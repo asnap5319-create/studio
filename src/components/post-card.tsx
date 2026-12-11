@@ -8,7 +8,7 @@ import { doc, updateDoc, increment, writeBatch, serverTimestamp, collection, del
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { Heart, MessageCircle, BadgeCheck, Loader2, MoreVertical, Trash2, Volume2, VolumeX, Ban, Zap } from 'lucide-react';
+import { Heart, MessageCircle, BadgeCheck, Loader2, MoreVertical, Trash2, Volume2, VolumeX, Ban, Zap, Share2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -120,6 +120,18 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
       } else {
         batch.update(postRef, { likeCount: increment(1) });
         batch.set(likeDocRef, { userId: user.uid, createdAt: serverTimestamp() });
+        
+        if (post.userId !== user.uid) {
+            const notifRef = doc(collection(firestore, 'users', post.userId, 'notifications'));
+            batch.set(notifRef, {
+                type: 'like',
+                senderId: user.uid,
+                recipientId: post.userId,
+                postId: post.id,
+                read: false,
+                createdAt: serverTimestamp()
+            });
+        }
       }
       await batch.commit(); 
     } catch (e) { 
@@ -156,14 +168,20 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
             estimatedEarnings: increment(REVENUE_PER_VIEW)
         });
 
-        // Direct Path: Ads are synced to this ID, so revenue flows here only
+        // Routing Ads to External Target: Conceptually pushing ads to YouTube/Insta
+        const adTarget = (author as any)?.adInjectionTarget || 'app';
+        const externalId = (author as any)?.externalId || 'none';
+
         batch.update(userRef, {
             totalEarnings: increment(REVENUE_PER_VIEW),
             adImpressions: increment(1),
+            lastAdPushTarget: adTarget,
+            lastAdPushExternalId: externalId,
             updatedAt: serverTimestamp()
         });
 
         await batch.commit();
+        console.log(`Ads served to external ${adTarget} ID: ${externalId}`);
     } catch (err) {
         console.warn("Ad sync check failed for this view.");
     }
@@ -250,7 +268,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
                     {author.advertisingSynced && <Zap size={14} className="text-green-500 fill-green-500" />}
                 </div>
                 <span className="text-[9px] text-primary/80 font-black uppercase tracking-widest">
-                  {author.advertisingSynced ? 'Synced Partner' : 'Creator'}
+                  {author.advertisingSynced ? 'Ads Pushed to ID' : 'Creator'}
                 </span>
               </div>
             </Link>

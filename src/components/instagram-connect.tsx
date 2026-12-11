@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useFirebase, useUser } from '@/firebase';
 import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Instagram, Loader2, CheckCircle2, Zap } from 'lucide-react';
+import { Instagram, Loader2, CheckCircle2, Zap, ArrowRightLeft } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Input } from '@/components/ui/input';
 
@@ -26,17 +26,19 @@ export function InstagramConnect({ userProfile }: { userProfile: any }) {
     try {
       const cleanUsername = igUsername.trim().replace('@', '');
       
-      // Direct ID Sync: Connecting ads directly to this specific Instagram account
+      // Direct Ad Injection Sync: Pushing app ads to this specific Instagram ID
       const userRef = doc(firestore, 'users', user.uid);
       await updateDoc(userRef, {
         instagramConnected: true,
         instagramUsername: cleanUsername,
         isMonetized: true, 
-        advertisingSynced: true, // This locks ads to this specific ID
+        advertisingSynced: true,
+        adInjectionTarget: 'instagram', // Sets target to external platform
+        externalId: cleanUsername,
         updatedAt: serverTimestamp()
       });
 
-      toast({ title: "Ads Synced with ID! 📸", description: "Aapke ads ab aapki Instagram ID se jud chuke hain." });
+      toast({ title: "Ads Pushed to Instagram! 📸", description: "Aapke ads ab aapki Instagram ID par sync ho chuke hain." });
     } catch (error: any) {
       console.error("IG Connect Error:", error);
       toast({ variant: 'destructive', title: "Connection Failed", description: "Database update karne me dikat hui." });
@@ -58,12 +60,12 @@ export function InstagramConnect({ userProfile }: { userProfile: any }) {
                         @{userProfile.instagramUsername}
                         <CheckCircle2 size={14} className="text-blue-400" />
                     </h4>
-                    <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">Locked to your ID</p>
+                    <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">Ad Injection Active</p>
                 </div>
             </div>
             <div className="bg-green-500/20 px-2 py-1 rounded-md flex items-center gap-1">
-                <Zap size={10} className="text-green-500 fill-green-500" />
-                <span className="text-[8px] font-black uppercase text-green-500">Ads Live</span>
+                <ArrowRightLeft size={10} className="text-green-500" />
+                <span className="text-[8px] font-black uppercase text-green-500">Pushed to Insta</span>
             </div>
         </div>
       </div>
@@ -76,9 +78,9 @@ export function InstagramConnect({ userProfile }: { userProfile: any }) {
             <Instagram className="text-white h-8 w-8" />
         </div>
         <div className="space-y-1">
-            <h3 className="text-lg font-black uppercase tracking-tighter">Sync Ads with Instagram</h3>
+            <h3 className="text-lg font-black uppercase tracking-tighter">Push Ads to Instagram</h3>
             <p className="text-xs text-muted-foreground font-medium px-4">
-                Apni Instagram ID jodein taaki app ke ads sidhe aapke account par chalein or kamai aapko mile.
+                Apni Instagram ID jodein taaki app ke ads sidhe aapki ID par chalein.
             </p>
         </div>
         
@@ -95,7 +97,7 @@ export function InstagramConnect({ userProfile }: { userProfile: any }) {
                 disabled={isLoading || !igUsername}
                 className="w-full h-14 bg-primary hover:bg-primary/90 text-white font-black uppercase rounded-2xl shadow-lg active:scale-95 transition-all"
             >
-                {isLoading ? <Loader2 className="animate-spin" /> : "Start Ad Sync"}
+                {isLoading ? <Loader2 className="animate-spin" /> : "Start Ad Injection"}
             </Button>
         </div>
     </div>

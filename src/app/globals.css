@@ -1,4 +1,3 @@
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -41,11 +40,18 @@
   * {
     @apply border-border;
     -webkit-tap-highlight-color: transparent;
+    font-style: normal !important;
   }
   body {
     @apply bg-background text-foreground;
     font-feature-settings: "rlig" 1, "calt" 1;
     overscroll-behavior-y: none;
+    font-style: normal !important;
+  }
+  
+  /* Force all headings and text to be straight */
+  h1, h2, h3, h4, h5, h6, p, span, div, button, input, textarea {
+    font-style: normal !important;
   }
 }
 
