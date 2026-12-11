@@ -1,5 +1,5 @@
 'use client';
-import { useState, useMemo, useEffect } from "react";
+import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -39,7 +39,7 @@ export default function ProfilePage() {
         (firestore && userId) ? query(collection(firestore, 'users', userId, 'posts'), orderBy('createdAt', 'desc')) : null, 
     [firestore, userId]);
 
-    const { data: posts, isLoading: isPostsLoading } = useCollection<Post>(userPostsQuery);
+    const { data: posts } = useCollection<Post>(userPostsQuery);
 
     const handleLogout = async () => {
         await signOut(auth!);
@@ -52,7 +52,7 @@ export default function ProfilePage() {
         <div className="min-h-screen bg-background text-foreground pb-32 select-none">
             <header className="p-4 flex items-center justify-between sticky top-0 bg-background/80 backdrop-blur-md z-20 border-b border-border/50">
                 <div className="flex items-center gap-2">
-                   <h1 className="text-xl font-black tracking-tighter uppercase italic">{userProfile?.username || 'Profile'}</h1>
+                   <h1 className="text-xl font-black tracking-tighter uppercase">{userProfile?.username || 'Profile'}</h1>
                 </div>
                 <div className="flex items-center gap-2">
                     {isOwnProfile && (
@@ -86,7 +86,7 @@ export default function ProfilePage() {
                             <AvatarFallback className="text-3xl font-black bg-secondary">{userProfile?.username?.[0]?.toUpperCase()}</AvatarFallback>
                         </Avatar>
                         <div className="space-y-1">
-                            <h2 className="text-xl font-black tracking-tighter uppercase flex items-center justify-center gap-2 italic">
+                            <h2 className="text-xl font-black tracking-tighter uppercase flex items-center justify-center gap-2">
                                 {userProfile?.username}
                                 {isProfileAdmin && <BadgeCheck className="h-5 w-5 text-blue-400" />}
                             </h2>
@@ -138,7 +138,7 @@ export default function ProfilePage() {
                     {posts?.length === 0 && (
                         <div className="col-span-3 py-20 flex flex-col items-center justify-center text-muted-foreground gap-3">
                             <Clapperboard className="w-12 h-12 opacity-20" />
-                            <p className="text-sm font-bold uppercase italic opacity-40">No posts yet</p>
+                            <p className="text-sm font-bold uppercase opacity-40">No posts yet</p>
                         </div>
                     )}
                 </div>

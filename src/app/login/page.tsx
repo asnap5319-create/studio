@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Button } from "@/components/ui/button";
@@ -10,7 +9,7 @@ import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from 
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { useFirebase, useUser } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, ShieldCheck } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Logo } from "@/components/pwa-install-prompt";
 
 function LoginForm() {
@@ -110,7 +109,7 @@ function LoginForm() {
                 <Logo className="w-full h-full" />
             </div>
             <div className="space-y-1">
-                <h1 className="text-4xl font-black italic tracking-tighter uppercase">A.snap</h1>
+                <h1 className="text-4xl font-black tracking-tighter uppercase">A.snap</h1>
                 <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em]">Premium Video Sharing</p>
             </div>
         </div>

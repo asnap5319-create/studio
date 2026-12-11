@@ -1,11 +1,10 @@
-
 'use client';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFirebase } from "@/firebase";
 import { doc, serverTimestamp, setDoc, getDoc } from "firebase/firestore";
 import { createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
-import { Loader2, ShieldCheck } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -106,7 +105,7 @@ export default function SignupPage() {
                 <Logo className="w-full h-full" />
             </div>
             <div className="space-y-1">
-                <h1 className="text-3xl font-black italic tracking-tighter uppercase">Create Account</h1>
+                <h1 className="text-3xl font-black tracking-tighter uppercase">Create Account</h1>
                 <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-[0.3em]">Join the premium community</p>
             </div>
         </div>

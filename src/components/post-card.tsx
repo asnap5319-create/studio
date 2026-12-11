@@ -1,15 +1,13 @@
-
 'use client';
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import type { Post } from '@/models/post';
 import type { UserProfile } from '@/models/user';
 import { useDoc, useFirebase, useMemoFirebase, useUser } from '@/firebase';
-import { doc, updateDoc, increment, writeBatch, serverTimestamp, collection, deleteDoc, addDoc } from 'firebase/firestore';
+import { doc, updateDoc, increment, writeBatch, serverTimestamp, collection, deleteDoc } from 'firebase/firestore';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { Button } from './ui/button';
 import { Heart, MessageCircle, BadgeCheck, Loader2, MoreVertical, Trash2, Volume2, VolumeX, Ban } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -107,7 +105,6 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
     if (!user) { router.push('/login?auth=true'); return; }
     if (!firestore || isLiking) return;
     
-    // Instagram Style: Double tap only likes (doesn't unlike), and shows animation
     if (forceLike && isLiked) {
         setShowBigHeart(true);
         setTimeout(() => setShowBigHeart(false), 800);
@@ -209,12 +206,10 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
     <div ref={cardRef} className="relative w-full h-full bg-black overflow-hidden flex flex-col justify-center select-none" 
       onClick={() => {
         if (tapTimerRef.current) { 
-            // Double Tap Detected
             clearTimeout(tapTimerRef.current); 
             tapTimerRef.current = null; 
             handleLikeToggle(true); 
         } else { 
-            // Single Tap Detected - wait to see if it's a double tap
             tapTimerRef.current = setTimeout(() => { 
                 if(isVideo) toggleMute(); 
                 tapTimerRef.current = null; 
@@ -245,7 +240,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
       
       {post.overlayText && (
           <div className="absolute px-8 text-center pointer-events-none z-20" style={{ top: `${post.overlayPosition ?? 50}%`, left: `${post.overlayX ?? 50}%`, transform: 'translate(-50%, -50%)', color: post.overlayColor || '#ffffff', textShadow: '0 2px 20px rgba(0,0,0,0.9)' }}>
-              <p className="text-2xl md:text-3xl font-black italic uppercase tracking-tighter leading-tight drop-shadow-2xl">{post.overlayText}</p>
+              <p className="text-2xl md:text-3xl font-black uppercase tracking-tighter leading-tight drop-shadow-2xl">{post.overlayText}</p>
           </div>
       )}
 
@@ -346,7 +341,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
         <AlertDialogContent className="bg-[#121212] text-white rounded-[2.5rem] border-white/10 z-[300]">
             <AlertDialogHeader>
-                <AlertDialogTitle className="text-center font-black uppercase italic tracking-wider text-xl">Delete Post?</AlertDialogTitle>
+                <AlertDialogTitle className="text-center font-black uppercase tracking-wider text-xl">Delete Post?</AlertDialogTitle>
             </AlertDialogHeader>
             <AlertDialogFooter className="flex-col gap-3 sm:flex-row mt-8">
                 <AlertDialogCancel className="rounded-2xl bg-secondary/50 h-14 font-black border-none uppercase text-xs flex-1">Cancel</AlertDialogCancel>

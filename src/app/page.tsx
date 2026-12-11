@@ -14,7 +14,6 @@ function HomeContent() {
   const [displayPosts, setDisplayPosts] = useState<Post[]>([]);
   const hasInitialized = useRef(false);
 
-  // Fetch the latest 50 posts
   const reelsQuery = useMemoFirebase(() => 
     firestore ? query(collectionGroup(firestore, 'posts'), orderBy('createdAt', 'desc'), limit(50)) : null, 
     [firestore]
@@ -58,7 +57,6 @@ function HomeContent() {
 
   return (
     <div className="h-screen w-full bg-black overflow-hidden relative">
-      {/* Header Overlay */}
       <div className="absolute top-0 left-0 right-0 z-50 p-6 pt-10 flex justify-center items-center pointer-events-none">
           <div className="flex items-center gap-2 bg-black/20 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10">
              <Sparkles size={12} className="text-primary fill-primary" />
@@ -71,13 +69,11 @@ function HomeContent() {
       <div className="h-full w-full snap-y snap-mandatory overflow-y-scroll scrollbar-hide">
         {displayPosts.length > 0 ? (
           displayPosts.map((post, index) => (
-            <div key={post.id} className="h-full w-full snap-start snap-always">
-              {/* Separate Post Snap Point */}
-              <div className="h-full w-full">
+            <div key={post.id} className="h-full w-full">
+              <div className="h-full w-full snap-start snap-always">
                 <PostCard post={post} />
               </div>
               
-              {/* Insert Ad separately so it has its own snap point */}
               {(index + 1) % 4 === 0 && (
                 <div key={`ad-${index}`} className="h-screen w-full snap-start snap-always bg-black">
                    <NativeAdCard />
@@ -91,7 +87,7 @@ function HomeContent() {
                 <Clapperboard className="w-12 h-12 text-muted-foreground opacity-20" />
             </div>
             <div className="space-y-2">
-                <h3 className="text-xl font-black uppercase italic text-white/40 tracking-tight">Feed is Empty</h3>
+                <h3 className="text-xl font-black uppercase text-white/40 tracking-tight">Feed is Empty</h3>
                 <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest max-w-[200px] mx-auto leading-relaxed">
                     अभिषेक भाई, अपनी पहली वीडियो अपलोड करो और जलवा दिखाओ! 🎬
                 </p>

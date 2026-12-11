@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -84,7 +83,7 @@ export function EditProfileSheet({ open, onOpenChange, userProfile }: EditProfil
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" className="rounded-t-[3rem] bg-background text-white border-none p-0 overflow-hidden h-[85vh] z-[200]">
         <SheetHeader className="p-6 border-b border-white/5 bg-secondary/20">
-          <SheetTitle className="text-center text-xl font-black italic uppercase tracking-tighter text-white">Edit Profile</SheetTitle>
+          <SheetTitle className="text-center text-xl font-black uppercase tracking-tighter text-white">Edit Profile</SheetTitle>
           <SheetDescription className="sr-only">Update your profile information and social links.</SheetDescription>
         </SheetHeader>
         
@@ -94,7 +93,7 @@ export function EditProfileSheet({ open, onOpenChange, userProfile }: EditProfil
                 <ShieldCheck size={32} />
               </div>
               <div className="space-y-1">
-                <h4 className="font-black uppercase italic text-sm tracking-tight">Identity Protected</h4>
+                <h4 className="font-black uppercase text-sm tracking-tight">Identity Protected</h4>
                 <p className="text-[10px] text-blue-300 font-bold leading-relaxed uppercase opacity-70">
                     Your Profile Picture and Name are managed by Google Security.
                 </p>
@@ -127,7 +126,7 @@ export function EditProfileSheet({ open, onOpenChange, userProfile }: EditProfil
             </div>
 
             <div className="space-y-4 pt-4 border-t border-white/5">
-               <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary italic">Social Links</h3>
+               <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary">Social Links</h3>
                
                <div className="space-y-4">
                   <div className="space-y-2">
