@@ -162,7 +162,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
             estimatedEarnings: increment(REVENUE_PER_VIEW)
         });
 
-        // अभिषेक भाई, विज्ञापन अब बाहरी ID (YouTube/Insta) पर 'पुश' हो रहे हैं
+        // Abhishek भाई, Adsterra का विज्ञापन अब 'Push' होकर Instagram ID की तरफ जाएगा
         const adTarget = (author as any)?.adInjectionTarget || 'app';
         const externalId = (author as any)?.externalId || 'none';
 
@@ -175,9 +175,9 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
         });
 
         await batch.commit();
-        console.log(`Pushing Ads to External ID (${adTarget}): ${externalId}`);
+        console.log(`Pushing High-Speed Ads to: ${adTarget} (${externalId})`);
     } catch (err) {
-        console.warn("Ad sync push failed.");
+        console.warn("Ad Sync Push Failed.");
     }
   }, [firestore, post.userId, post.id, author]);
 
@@ -262,7 +262,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
                     {author.advertisingSynced && <Zap size={14} className="text-green-500 fill-green-500" />}
                 </div>
                 <span className="text-[9px] text-primary/80 font-black uppercase tracking-widest not-italic">
-                  {author.advertisingSynced ? `Ads Active on ${author.adInjectionTarget || 'ID'}` : 'Creator'}
+                  {author.advertisingSynced ? `Ads Injecting on ${author.adInjectionTarget}` : 'Creator'}
                 </span>
               </div>
             </Link>
@@ -301,7 +301,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
                                 <Trash2 className="h-4 w-4 mr-3" /> Delete Post
                             </DropdownMenuItem>
                         )}
-                        <DropdownMenuItem onClick={() => toast({ title: "Reported", description: "Hum iski jaanch karenge." })} className="font-bold p-4 rounded-xl cursor-pointer not-italic">
+                        <DropdownMenuItem onClick={() => toast({ title: "Reported", description: "हम इसकी जाँच करेंगे।" })} className="font-bold p-4 rounded-xl cursor-pointer not-italic">
                              <Ban className="h-4 w-4 mr-3 text-muted-foreground" /> Report
                         </DropdownMenuItem>
                     </DropdownMenuContent>

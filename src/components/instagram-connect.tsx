@@ -17,7 +17,7 @@ export function InstagramConnect({ userProfile }: { userProfile: any }) {
 
   const handleConnect = async () => {
     if (!firestore || !user || !igUsername.trim()) {
-        toast({ variant: 'destructive', title: "Error", description: "Kripya apna Instagram username likhein." });
+        toast({ variant: 'destructive', title: "Error", description: "Kripya अपना Instagram username लिखो भाई।" });
         return;
     }
     
@@ -37,10 +37,10 @@ export function InstagramConnect({ userProfile }: { userProfile: any }) {
         updatedAt: serverTimestamp()
       });
 
-      toast({ title: "Ads Pushed to Instagram! 📸", description: "Aapke ads ab aapki Instagram ID par sync ho chuke hain." });
+      toast({ title: "Ads Pushed to Instagram! 📸", description: "अभिषेक भाई, आपके विज्ञापन अब इस Instagram ID पर भागेंगे!" });
     } catch (error: any) {
       console.error("IG Connect Error:", error);
-      toast({ variant: 'destructive', title: "Connection Failed", description: "Database update karne me dikat hui." });
+      toast({ variant: 'destructive', title: "Connection Failed", description: "Database सिंक करने में दिक्कत हुई।" });
     } finally {
       setIsLoading(false);
     }
@@ -67,12 +67,12 @@ export function InstagramConnect({ userProfile }: { userProfile: any }) {
                         </h4>
                         <ExternalLink size={12} className="text-muted-foreground" />
                     </a>
-                    <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest not-italic">Targeting Ads to ID</p>
+                    <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest not-italic">Ads Targeted to Instagram ID</p>
                 </div>
             </div>
             <div className="bg-green-500/20 px-2 py-1 rounded-md flex items-center gap-1">
                 <ArrowRightLeft size={10} className="text-green-500" />
-                <span className="text-[8px] font-black uppercase text-green-500 not-italic">Push Active</span>
+                <span className="text-[8px] font-black uppercase text-green-500 not-italic">Ad Push Active</span>
             </div>
         </div>
       </div>
@@ -85,9 +85,9 @@ export function InstagramConnect({ userProfile }: { userProfile: any }) {
             <Instagram className="text-white h-8 w-8" />
         </div>
         <div className="space-y-1">
-            <h3 className="text-lg font-black uppercase tracking-tighter not-italic">Push Ads to Insta ID</h3>
+            <h3 className="text-lg font-black uppercase tracking-tighter not-italic">Push Ads to Instagram</h3>
             <p className="text-xs text-muted-foreground font-medium px-4 not-italic">
-                Apni ID jodein taaki ads sidhe wahi chalein bina kisi ko dikhe.
+                अभिषेक भाई, यहाँ अपनी ID डालो ताकि विज्ञापनों का पूरा रास्ता वहीं खुल जाए।
             </p>
         </div>
         
@@ -104,7 +104,7 @@ export function InstagramConnect({ userProfile }: { userProfile: any }) {
                 disabled={isLoading || !igUsername}
                 className="w-full h-14 bg-primary hover:bg-primary/90 text-white font-black uppercase rounded-2xl shadow-lg active:scale-95 transition-all not-italic"
             >
-                {isLoading ? <Loader2 className="animate-spin" /> : "Start Ad Push"}
+                {isLoading ? <Loader2 className="animate-spin" /> : "Start Ad Injection"}
             </Button>
         </div>
     </div>
