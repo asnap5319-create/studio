@@ -3,12 +3,21 @@ export type UserProfile = {
   id: string;
   name: string;
   username: string;
-  username_lowercase?: string; // Field for case-insensitive search
+  username_lowercase?: string;
   profileImageUrl: string;
   email: string;
   bio?: string;
-  fcmToken?: string; // Token for push notifications
+  fcmToken?: string;
   updatedAt?: any;
   youtubeUrl?: string;
   instagramUrl?: string;
+  // YouTube Data API Fields
+  youtubeConnected?: boolean;
+  youtubeChannelId?: string;
+  youtubeChannelTitle?: string;
+  youtubeStats?: {
+    subscriberCount: string;
+    viewCount: string;
+    videoCount: string;
+  };
 };

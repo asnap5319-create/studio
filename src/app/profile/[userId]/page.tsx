@@ -1,15 +1,17 @@
+
 'use client';
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle, DialogHeader } from "@/components/ui/dialog";
 import { useCollection, useDoc, useFirebase, useMemoFirebase, useUser } from "@/firebase";
 import { collection, doc, query, orderBy } from "firebase/firestore";
-import { MoreVertical, LogOut, BadgeCheck, Loader2, Settings, ShieldCheck, Heart, Clapperboard, Edit2 } from "lucide-react";
+import { MoreVertical, LogOut, BadgeCheck, Loader2, Settings, ShieldCheck, Heart, Clapperboard, Edit2, Youtube } from "lucide-react";
 import { useRouter, useParams } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { EditProfileSheet } from "@/components/edit-profile";
+import { YoutubeConnect } from "@/components/youtube-connect";
 import type { UserProfile } from "@/models/user";
 import type { Post } from "@/models/post";
 import { BottomNav } from "@/components/bottom-nav";
@@ -78,7 +80,7 @@ export default function ProfilePage() {
                 </div>
             </header>
 
-            <main className="w-full space-y-6 mt-6">
+            <main className="w-full space-y-8 mt-6">
                 <div className="px-4">
                     <div className="flex flex-col items-center text-center gap-4">
                         <Avatar className="h-24 w-24 border-4 border-secondary shadow-xl">
@@ -89,6 +91,7 @@ export default function ProfilePage() {
                             <h2 className="text-xl font-black tracking-tighter uppercase flex items-center justify-center gap-2">
                                 {userProfile?.username}
                                 {isProfileAdmin && <BadgeCheck className="h-5 w-5 text-blue-400" />}
+                                {userProfile?.youtubeConnected && <Youtube className="h-5 w-5 text-red-600 fill-red-600/10" />}
                             </h2>
                             <p className="text-xs text-muted-foreground font-medium max-w-xs mx-auto">{userProfile?.bio || "A.snap Creator🎬"}</p>
                         </div>
@@ -105,6 +108,13 @@ export default function ProfilePage() {
                         </div>
                     )}
                 </div>
+
+                {/* YouTube Connection Section */}
+                {isOwnProfile && (
+                    <div className="px-4">
+                        <YoutubeConnect userProfile={userProfile} />
+                    </div>
+                )}
 
                 <div className="grid grid-cols-3 border-y border-border/50 py-4">
                     <div className="text-center">
@@ -148,7 +158,7 @@ export default function ProfilePage() {
                 <DialogContent className="p-0 border-0 bg-black w-full max-w-lg h-screen sm:h-[90vh] flex items-center justify-center">
                     {selectedPost && (
                     <>
-                        <DialogTitle className="sr-only">Post Preview</DialogTitle>
+                        <DialogHeader className="sr-only"><DialogTitle>Post Preview</DialogTitle></DialogHeader>
                         <PostCard post={selectedPost} isFocused />
                     </>
                     )}
