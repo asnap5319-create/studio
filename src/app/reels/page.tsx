@@ -12,13 +12,13 @@ import { useMemo } from 'react';
 /**
  * Reels Feed Page
  * Displays a full-screen vertical scroll of short videos with Ads.
- * Fixed "Multiple Videos Playing" by strictly separating snap points.
+ * Frequency set to every 3 reels.
  */
 export default function ReelsPage() {
   const { firestore } = useFirebase();
 
   const reelsQuery = useMemoFirebase(() => 
-    firestore ? query(collectionGroup(firestore, 'posts'), orderBy('createdAt', 'desc'), limit(50)) : null, 
+    firestore ? query(collectionGroup(firestore, 'posts'), orderBy('createdAt', 'desc'), limit(60)) : null, 
     [firestore]
   );
 
@@ -55,13 +55,12 @@ export default function ReelsPage() {
         {shuffledPosts.length > 0 ? (
           shuffledPosts.map((post, index) => (
             <div key={post.id} className="h-full w-full">
-              {/* Strictly one snap point per post */}
               <div className="h-full w-full snap-start snap-always">
                 <PostCard post={post} />
               </div>
               
-              {/* Strictly separate snap point for ads */}
-              {(index + 1) % 5 === 0 && (
+              {/* Show Ads every 3 Reels as requested */}
+              {(index + 1) % 3 === 0 && (
                 <div key={`ad-${index}`} className="h-screen w-full snap-start snap-always bg-black">
                   <NativeAdCard />
                 </div>
@@ -74,7 +73,7 @@ export default function ReelsPage() {
                 <Clapperboard className="w-12 h-12 text-muted-foreground opacity-20" />
             </div>
             <div className="space-y-2">
-                <h3 className="text-xl font-black uppercase italic text-white/40 tracking-tight">Feed is Empty</h3>
+                <h3 className="text-xl font-black uppercase text-white/40 tracking-tight">Feed is Empty</h3>
                 <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest max-w-[200px] mx-auto leading-relaxed">
                     अभिषेक भाई, रामायण की पहली वीडियो अपलोड करो और जलवा दिखाओ! 🎬
                 </p>

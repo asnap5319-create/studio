@@ -15,7 +15,7 @@ function HomeContent() {
   const hasInitialized = useRef(false);
 
   const reelsQuery = useMemoFirebase(() => 
-    firestore ? query(collectionGroup(firestore, 'posts'), orderBy('createdAt', 'desc'), limit(50)) : null, 
+    firestore ? query(collectionGroup(firestore, 'posts'), orderBy('createdAt', 'desc'), limit(60)) : null, 
     [firestore]
   );
 
@@ -25,6 +25,7 @@ function HomeContent() {
     if (rawPosts && rawPosts.length > 0) {
       if (!hasInitialized.current) {
         const posts = [...rawPosts];
+        // Stable Shuffle on first load
         for (let i = posts.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [posts[i], posts[j]] = [posts[j], posts[i]];
@@ -32,6 +33,7 @@ function HomeContent() {
         setDisplayPosts(posts);
         hasInitialized.current = true;
       } else {
+        // Only update metadata (likes/views) for existing posts without reshuffling
         setDisplayPosts(prev => prev.map(dp => {
           const updated = rawPosts.find(rp => rp.id === dp.id);
           return updated ? { ...dp, ...updated } : dp;
@@ -74,7 +76,8 @@ function HomeContent() {
                 <PostCard post={post} />
               </div>
               
-              {(index + 1) % 4 === 0 && (
+              {/* Show Ads every 3 Reels as requested */}
+              {(index + 1) % 3 === 0 && (
                 <div key={`ad-${index}`} className="h-screen w-full snap-start snap-always bg-black">
                    <NativeAdCard />
                 </div>
