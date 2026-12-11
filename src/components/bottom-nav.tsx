@@ -1,7 +1,6 @@
-
 "use client";
 
-import { Home, CircleUser, Search, PlusCircle, MessageCircle } from "lucide-react";
+import { Home, CircleUser, Search, PlusCircle, MessageCircle, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -13,9 +12,9 @@ import type { UserProfile } from "@/models/user";
 const navItems = [
   { href: "/", label: "Home", icon: Home },
   { href: "/discover", label: "Search", icon: Search },
-  { href: "/create", label: "Upload", icon: PlusCircle },
+  { href: "/ai-magic", label: "Magic", icon: Sparkles },
   { href: "/messages", label: "Direct", icon: MessageCircle },
-  { href: "/profile", label: "Account", icon: CircleUser },
+  { href: "/profile", label: "Profile", icon: CircleUser },
 ];
 
 export function BottomNav() {

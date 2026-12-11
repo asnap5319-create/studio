@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from "react";
@@ -7,7 +6,6 @@ import { Toaster } from "@/components/ui/toaster";
 import { cn } from "@/lib/utils";
 import { FirebaseClientProvider } from "@/firebase/client-provider";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import Script from "next/script";
 import { PwaInstallPrompt, Logo } from "@/components/pwa-install-prompt";
 import { useFCM } from "@/hooks/use-fcm";
 
@@ -25,7 +23,7 @@ function SplashScreen() {
 
   return (
     <div className="fixed inset-0 z-[9999] bg-black flex flex-col items-center justify-center animate-in fade-in duration-300">
-        <div className="relative w-24 h-24 rounded-3xl flex items-center justify-center shadow-2xl overflow-hidden animate-float">
+        <div className="relative w-24 h-24 rounded-[2.5rem] flex items-center justify-center shadow-2xl overflow-hidden animate-float">
             <Logo className="w-full h-full" />
         </div>
         <div className="absolute bottom-16 flex flex-col items-center gap-1.5">
@@ -50,10 +48,10 @@ export default function RootLayout({
     <html lang="en" className="dark">
       <head>
         <title>A.snap | Premium Visual Sharing</title>
-        <meta name="description" content="A.snap - The premium short video sharing platform. Watch, share, and chat in real-time." />
+        <meta name="description" content="A.snap - Premium short video sharing. Watch, share, and chat." />
         <meta name="theme-color" content="#000000" />
-        <link rel="manifest" href="/manifest.webmanifest?v=20" />
-        <link rel="icon" type="image/svg+xml" href="/logo.svg?v=20" />
+        <link rel="manifest" href="/manifest.webmanifest" />
+        <link rel="icon" type="image/svg+xml" href="/logo.svg" />
       </head>
       <body className={cn("min-h-screen bg-background font-sans antialiased overflow-x-hidden text-foreground")}>
         <FirebaseClientProvider>
