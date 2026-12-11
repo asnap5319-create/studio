@@ -1,10 +1,11 @@
+
 'use client';
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useFirebase } from "@/firebase";
 import { doc, serverTimestamp, setDoc, getDoc } from "firebase/firestore";
 import { createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from "firebase/auth";
-import { Loader2, ShieldCheck, Camera } from "lucide-react";
+import { Loader2, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -157,11 +158,6 @@ export default function SignupPage() {
                   Login
               </button>
           </Link>
-        </div>
-
-        <div className="pt-6 opacity-30 flex items-center justify-center gap-2">
-             <ShieldCheck size={14} className="text-primary" />
-             <span className="text-[9px] font-black uppercase tracking-widest text-muted-foreground">Secure Encryption</span>
         </div>
       </div>
     </div>

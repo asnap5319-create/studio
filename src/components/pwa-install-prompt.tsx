@@ -1,8 +1,9 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Download, X, Sparkles } from 'lucide-react';
+import { X } from 'lucide-react';
 
 export function Logo({ className }: { className?: string }) {
   return (
@@ -17,7 +18,7 @@ export function Logo({ className }: { className?: string }) {
       <path 
         d="M150 400 L256 100 L362 400 M210 320 L302 320" 
         stroke="white" 
-        strokeWidth="60" 
+        strokeWidth={60} 
         fill="none" 
         strokeLinecap="round" 
         strokeLinejoin="round"

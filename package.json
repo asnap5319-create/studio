@@ -3,6 +3,9 @@
   "name": "a.snap",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": "20.x"
+  },
   "scripts": {
     "dev": "next dev --turbopack -p 9002",
     "build": "next build",

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,7 @@ import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from 
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { useFirebase, useUser } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2, ShieldCheck, Sparkles } from "lucide-react";
+import { Loader2, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/pwa-install-prompt";
 
 function LoginForm() {
@@ -97,14 +98,13 @@ function LoginForm() {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-background text-foreground">
         <Loader2 className="animate-spin h-12 w-12 text-primary" />
-        <p className="mt-6 font-black tracking-widest uppercase text-[10px] text-primary/80 animate-pulse">Connecting...</p>
       </div>
     );
   }
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
-      <div className="w-full max-w-sm space-y-12 text-center py-8">
+      <div className="w-full max-sm:max-w-sm space-y-12 text-center py-8">
         <div className="space-y-4 flex flex-col items-center">
             <div className="w-24 h-24 rounded-[2.5rem] shadow-2xl overflow-hidden mb-4">
                 <Logo className="w-full h-full" />
@@ -185,11 +185,6 @@ function LoginForm() {
                     ) : <Loader2 className="animate-spin" />}
                 </Button>
             </div>
-        </div>
-
-        <div className="flex items-center justify-center gap-2 pt-4 opacity-30">
-           <ShieldCheck size={14} className="text-primary" />
-           <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Secure System</span>
         </div>
       </div>
     </div>
