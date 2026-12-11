@@ -25,7 +25,6 @@ function HomeContent() {
     if (rawPosts && rawPosts.length > 0) {
       if (!hasInitialized.current) {
         const posts = [...rawPosts];
-        // Stable Shuffle on first load
         for (let i = posts.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [posts[i], posts[j]] = [posts[j], posts[i]];
@@ -33,7 +32,6 @@ function HomeContent() {
         setDisplayPosts(posts);
         hasInitialized.current = true;
       } else {
-        // Only update metadata (likes/views) for existing posts without reshuffling
         setDisplayPosts(prev => prev.map(dp => {
           const updated = rawPosts.find(rp => rp.id === dp.id);
           return updated ? { ...dp, ...updated } : dp;
@@ -50,8 +48,8 @@ function HomeContent() {
             <Loader2 className="animate-spin text-primary h-12 w-12 relative z-10" />
           </div>
           <div className="space-y-1 text-center">
-            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary animate-pulse">A.snap Feed</p>
-            <p className="text-[8px] font-bold text-white/30 uppercase tracking-widest">Loading Premium Content...</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary animate-pulse not-italic">A.snap Feed</p>
+            <p className="text-[8px] font-bold text-white/30 uppercase tracking-widest not-italic">Loading Premium Content...</p>
           </div>
       </div>
     );
@@ -62,9 +60,9 @@ function HomeContent() {
       <div className="absolute top-0 left-0 right-0 z-50 p-6 pt-10 flex justify-center items-center pointer-events-none">
           <div className="flex items-center gap-2 bg-black/20 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10">
              <Sparkles size={12} className="text-primary fill-primary" />
-             <span className="text-[10px] font-black uppercase tracking-[0.3em] text-white">Following</span>
+             <span className="text-[10px] font-black uppercase tracking-[0.3em] text-white not-italic">Following</span>
              <div className="w-1 h-1 bg-white/30 rounded-full mx-1" />
-             <span className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">For You</span>
+             <span className="text-[10px] font-black uppercase tracking-[0.3em] text-primary not-italic">For You</span>
           </div>
       </div>
 
@@ -76,7 +74,6 @@ function HomeContent() {
                 <PostCard post={post} />
               </div>
               
-              {/* Show Ads every 3 Reels as requested */}
               {(index + 1) % 3 === 0 && (
                 <div key={`ad-${index}`} className="h-screen w-full snap-start snap-always bg-black">
                    <NativeAdCard />
@@ -90,8 +87,8 @@ function HomeContent() {
                 <Clapperboard className="w-12 h-12 text-muted-foreground opacity-20" />
             </div>
             <div className="space-y-2">
-                <h3 className="text-xl font-black uppercase text-white/40 tracking-tight">Feed is Empty</h3>
-                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest max-w-[200px] mx-auto leading-relaxed">
+                <h3 className="text-xl font-black uppercase text-white/40 tracking-tight not-italic">Feed is Empty</h3>
+                <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest max-w-[200px] mx-auto leading-relaxed not-italic">
                     अभिषेक भाई, अपनी पहली वीडियो अपलोड करो और जलवा दिखाओ! 🎬
                 </p>
             </div>

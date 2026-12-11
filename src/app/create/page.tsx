@@ -88,7 +88,6 @@ function CreatePostContent() {
         const mediaUrl = data.secure_url;
         const collectionRef = collection(firestore, 'users', user.uid, 'posts');
 
-        // Set expiry for 10 years to keep it on Home feed permanently
         const expiryDate = new Date();
         expiryDate.setFullYear(expiryDate.getFullYear() + 10);
 
@@ -143,7 +142,7 @@ function CreatePostContent() {
                         className="absolute px-4 text-center pointer-events-none z-20"
                         style={{ top: `${overlayY}%`, left: `${overlayX}%`, transform: 'translate(-50%, -50%)', color: overlayColor, textShadow: '0 2px 10px rgba(0,0,0,0.8)' }}
                     >
-                        <p className="text-2xl md:text-3xl font-black italic uppercase tracking-tighter leading-tight drop-shadow-2xl">{overlayText}</p>
+                        <p className="text-2xl md:text-3xl font-black not-italic uppercase tracking-tighter leading-tight drop-shadow-2xl">{overlayText}</p>
                     </div>
                 )}
 
@@ -158,12 +157,12 @@ function CreatePostContent() {
 
                 <div className="absolute bottom-0 left-0 right-0 p-6 pb-32 bg-gradient-to-t from-black/90 via-black/40 to-transparent pointer-events-none">
                     <div className="pointer-events-auto">
-                        <Input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Write a reel caption..." className="bg-transparent border-none text-white placeholder:text-white/60 p-0 h-12 text-lg font-medium focus-visible:ring-0" disabled={isUploading} />
+                        <Input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Write a reel caption..." className="bg-transparent border-none text-white placeholder:text-white/60 p-0 h-12 text-lg font-medium focus-visible:ring-0 not-italic" disabled={isUploading} />
                     </div>
                 </div>
 
                 <div className="absolute bottom-8 left-0 right-0 px-6 flex items-center justify-end z-50 pointer-events-auto">
-                    <button onClick={handlePost} disabled={isUploading} className="bg-primary hover:bg-primary/90 text-white px-10 h-14 rounded-full flex items-center gap-3 shadow-2xl active:scale-95 transition-all font-black uppercase tracking-widest text-sm">
+                    <button onClick={handlePost} disabled={isUploading} className="bg-primary hover:bg-primary/90 text-white px-10 h-14 rounded-full flex items-center gap-3 shadow-2xl active:scale-95 transition-all font-black uppercase tracking-widest text-sm not-italic">
                         {isUploading ? <Loader2 className="animate-spin h-5 w-5" /> : <span>Share Reel</span>}
                     </button>
                 </div>
@@ -174,8 +173,8 @@ function CreatePostContent() {
                     <div className="w-24 h-24 bg-primary/20 rounded-[2rem] flex items-center justify-center mb-6 mx-auto border border-primary/30">
                         <UploadCloud className="w-12 h-12 text-primary animate-pulse" />
                     </div>
-                    <h2 className="text-xl font-black uppercase tracking-[0.2em] italic text-primary">New Reel</h2>
-                    <p className="text-[10px] text-muted-foreground mt-4 uppercase tracking-[0.4em] opacity-50">Upload from Gallery</p>
+                    <h2 className="text-xl font-black uppercase tracking-[0.2em] not-italic text-primary">New Reel</h2>
+                    <p className="text-[10px] text-muted-foreground mt-4 uppercase tracking-[0.4em] opacity-50 not-italic">Upload from Gallery</p>
                 </div>
                 <input type="file" className="hidden" accept="video/*,image/*" onChange={handleFileChange} disabled={isUploading} />
             </label>
@@ -185,24 +184,24 @@ function CreatePostContent() {
       {showTextSettings && mediaPreview && (
           <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 z-[100] p-6 bg-black/80 backdrop-blur-2xl rounded-[2.5rem] border border-white/10 animate-in zoom-in duration-300">
                 <div className="flex items-center justify-between mb-6">
-                    <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary">Text Overlay</h3>
-                    <button onClick={() => setShowTextSettings(false)} className="text-[10px] font-bold uppercase text-white/50">Done</button>
+                    <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary not-italic">Text Overlay</h3>
+                    <button onClick={() => setShowTextSettings(false)} className="text-[10px] font-bold uppercase text-white/50 not-italic">Done</button>
                 </div>
-                <Input placeholder="Type something cool..." value={overlayText} onChange={(e) => setOverlayText(e.target.value)} className="h-14 bg-white/5 border-white/10 rounded-2xl text-center font-bold text-lg" maxLength={100} />
+                <Input placeholder="Type something cool..." value={overlayText} onChange={(e) => setOverlayText(e.target.value)} className="h-14 bg-white/5 border-white/10 rounded-2xl text-center font-bold text-lg not-italic" maxLength={100} />
                 {overlayText && (
                     <div className="mt-8 space-y-8">
                         <div className="grid grid-cols-2 gap-6">
                             <div className="space-y-4">
-                                <span className="text-[9px] font-bold uppercase text-white/40 ml-1">Vertical Pos</span>
+                                <span className="text-[9px] font-bold uppercase text-white/40 ml-1 not-italic">Vertical Pos</span>
                                 <Slider value={[overlayY]} onValueChange={(v) => setOverlayY(v[0])} max={100} step={1} />
                             </div>
                             <div className="space-y-4">
-                                <span className="text-[9px] font-bold uppercase text-white/40 ml-1">Horizontal Pos</span>
+                                <span className="text-[9px] font-bold uppercase text-white/40 ml-1 not-italic">Horizontal Pos</span>
                                 <Slider value={[overlayX]} onValueChange={(v) => setOverlayX(v[0])} max={100} step={1} />
                             </div>
                         </div>
                         <div className="space-y-4">
-                            <span className="text-[9px] font-bold uppercase text-white/40 ml-1 flex items-center gap-1.5"><Palette className="h-3 w-3" /> Color Palette</span>
+                            <span className="text-[9px] font-bold uppercase text-white/40 ml-1 flex items-center gap-1.5 not-italic"><Palette className="h-3 w-3" /> Color Palette</span>
                             <div className="flex justify-between bg-white/5 p-4 rounded-3xl border border-white/5">
                                 {COLORS.map((c) => (
                                     <button key={c.name} onClick={() => setOverlayColor(c.value)} className={cn("w-9 h-9 rounded-full border-2 transition-all transform active:scale-90", overlayColor === c.value ? "border-white scale-110 shadow-lg" : "border-transparent opacity-60")} style={{ backgroundColor: c.value === 'hsl(var(--primary))' ? '#ff3366' : c.value }} />

@@ -28,8 +28,8 @@ function SplashScreen() {
             <Logo className="w-full h-full" />
         </div>
         <div className="absolute bottom-16 flex flex-col items-center gap-1.5">
-             <p className="text-[10px] font-black uppercase tracking-[0.5em] text-white/30">from</p>
-             <h2 className="text-xl font-black tracking-tighter text-white drop-shadow-md">A.S</h2>
+             <p className="text-[10px] font-black uppercase tracking-[0.5em] text-white/30 not-italic">from</p>
+             <h2 className="text-xl font-black tracking-tighter text-white drop-shadow-md not-italic">A.S</h2>
         </div>
     </div>
   );
@@ -60,8 +60,7 @@ export default function RootLayout({
             <SplashScreen />
             {children}
             
-            {/* Adsterra Global Container */}
-            <div id="container-286ef4dc1c3c9afc429b42567c2d2b99" className="fixed top-0 left-0 w-full z-[60] pointer-events-none"></div>
+            {/* Abhishek bhai, intrusive banner container removed as requested */}
             
             <PwaInstallPrompt />
           </FCMHandler>
@@ -75,7 +74,7 @@ export default function RootLayout({
           fetchPriority="high"
         />
 
-        {/* Adsterra Script Integration 2 - New Script */}
+        {/* Adsterra Script Integration 2 */}
         <Script 
           src="https://bicea.org/14/e915f8c7cce368f440d031fe8ec12184"
           strategy="afterInteractive"
