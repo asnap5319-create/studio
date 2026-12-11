@@ -8,7 +8,7 @@ import { doc, updateDoc, increment, writeBatch, serverTimestamp, collection, del
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { Heart, MessageCircle, BadgeCheck, Loader2, MoreVertical, Trash2, Volume2, VolumeX, Ban } from 'lucide-react';
+import { Heart, MessageCircle, BadgeCheck, Loader2, MoreVertical, Trash2, Volume2, VolumeX, Ban, Zap } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -32,7 +32,7 @@ interface PostCardProps {
 
 const ADMIN_EMAIL = "asnap5319@gmail.com";
 let globalMuted = true; 
-const REVENUE_PER_VIEW = 0.008; // ₹ 0.008 per view
+const REVENUE_PER_VIEW = 0.008;
 
 export function PostCard({ post, isFocused = false }: PostCardProps) {
   const { firestore } = useFirebase();
@@ -142,7 +142,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
   }, []);
 
   const trackViewAndRevenue = useCallback(async () => {
-    if (!firestore || viewCounted.current || !author?.isMonetized) return;
+    if (!firestore || viewCounted.current || !author?.advertisingSynced) return;
     viewCounted.current = true;
 
     try {
@@ -150,15 +150,13 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
         const postRef = doc(firestore, 'users', post.userId, 'posts', post.id);
         const userRef = doc(firestore, 'users', post.userId);
 
-        // Update post-specific stats
         batch.update(postRef, { 
             viewCount: increment(1),
             adImpressions: increment(1),
             estimatedEarnings: increment(REVENUE_PER_VIEW)
         });
 
-        // REVENUE BRIDGE: Update owner's total earnings directly in their ID's profile
-        // This ensures earnings go ONLY to this specific user channel/ID
+        // Direct Path: Ads are synced to this ID, so revenue flows here only
         batch.update(userRef, {
             totalEarnings: increment(REVENUE_PER_VIEW),
             adImpressions: increment(1),
@@ -167,7 +165,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
 
         await batch.commit();
     } catch (err) {
-        console.warn("Monetization bridge inactive for this view.");
+        console.warn("Ad sync check failed for this view.");
     }
   }, [firestore, post.userId, post.id, author]);
 
@@ -249,9 +247,10 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
                 <div className="flex items-center gap-1.5">
                     <p className="font-black text-sm drop-shadow-md">{author.username}</p>
                     {isProfileAdmin && <BadgeCheck className="h-4 w-4 text-blue-400" />}
+                    {author.advertisingSynced && <Zap size={14} className="text-green-500 fill-green-500" />}
                 </div>
                 <span className="text-[9px] text-primary/80 font-black uppercase tracking-widest">
-                  {author.isMonetized ? 'Verified Partner' : 'Creator'}
+                  {author.advertisingSynced ? 'Synced Partner' : 'Creator'}
                 </span>
               </div>
             </Link>
@@ -290,7 +289,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
                                 <Trash2 className="h-4 w-4 mr-3" /> Delete Post
                             </DropdownMenuItem>
                         )}
-                        <DropdownMenuItem onClick={() => toast({ title: "Reported", description: "हम इसकी जांच करेंगे।" })} className="font-bold p-4 rounded-xl cursor-pointer">
+                        <DropdownMenuItem onClick={() => toast({ title: "Reported", description: "Hum iski jaanch karenge." })} className="font-bold p-4 rounded-xl cursor-pointer">
                              <Ban className="h-4 w-4 mr-3 text-muted-foreground" /> Report
                         </DropdownMenuItem>
                     </DropdownMenuContent>

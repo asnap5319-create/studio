@@ -5,7 +5,7 @@ import { useFirebase, useUser } from '@/firebase';
 import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
 import { doc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Youtube, Loader2, CheckCircle2, TrendingUp, Users, PlaySquare } from 'lucide-react';
+import { Youtube, Loader2, CheckCircle2, TrendingUp, Users, PlaySquare, Zap } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
 export function YoutubeConnect({ userProfile }: { userProfile: any }) {
@@ -42,7 +42,7 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
       const stats = channel.statistics;
       const snippet = channel.snippet;
 
-      // Update specific User ID with YouTube data to lock revenue to this channel
+      // Direct ID Sync: Connecting app ads to this specific YouTube channel
       const userRef = doc(firestore, 'users', user.uid);
       await updateDoc(userRef, {
         youtubeConnected: true,
@@ -53,11 +53,12 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
           viewCount: stats.viewCount || "0",
           videoCount: stats.videoCount || "0"
         },
-        isMonetized: true, // Mark this ID as active for revenue
+        isMonetized: true,
+        advertisingSynced: true, // This locks ads to this specific Channel ID
         updatedAt: serverTimestamp()
       });
 
-      toast({ title: "YouTube Success! 🎬", description: "आपका चैनल आपकी ID से जुड़ गया है।" });
+      toast({ title: "Ads Synced with Channel! 🎬", description: "Aapke ads ab aapke YouTube channel se jud chuke hain." });
     } catch (error: any) {
       console.error("YouTube Sync Error:", error);
       toast({ variant: 'destructive', title: "Error", description: error.message || "Connection failed." });
@@ -79,10 +80,13 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
                         {userProfile.youtubeChannelTitle}
                         <CheckCircle2 size={14} className="text-blue-400" />
                     </h4>
-                    <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">A.snap Partner</p>
+                    <p className="text-[9px] text-muted-foreground font-bold uppercase tracking-widest">A.snap Ad Partner</p>
                 </div>
             </div>
-            <span className="text-[8px] font-black uppercase text-red-500 bg-red-500/10 px-2 py-1 rounded-md">Linked</span>
+            <div className="bg-green-500/20 px-2 py-1 rounded-md flex items-center gap-1">
+                <Zap size={10} className="text-green-500 fill-green-500" />
+                <span className="text-[8px] font-black uppercase text-green-500">Synced</span>
+            </div>
         </div>
 
         <div className="grid grid-cols-3 gap-3">
@@ -109,9 +113,9 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
             <Youtube className="text-red-600 h-8 w-8" />
         </div>
         <div className="space-y-1">
-            <h3 className="text-lg font-black uppercase tracking-tighter">YouTube Sync</h3>
+            <h3 className="text-lg font-black uppercase tracking-tighter">YouTube Ad Sync</h3>
             <p className="text-xs text-muted-foreground font-medium px-4">
-                अपनी ID से चैनल जोड़ें और कमाई को सीधे अपनी प्रोफाइल में सुरक्षित करें।
+                Sidhe apne channel ko app ke ads se jodein or apni ID par kamai shuru karein.
             </p>
         </div>
         <Button onClick={handleConnect} disabled={isLoading} className="w-full h-14 bg-red-600 hover:bg-red-700 text-white font-black uppercase rounded-2xl shadow-lg">
