@@ -129,9 +129,13 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
   };
 
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => { 
-        setIsInView(entry.isIntersecting && entry.intersectionRatio >= 0.7); 
-    }, { threshold: [0, 0.7, 1.0] });
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(entry => {
+        // Strict threshold: Only play if 80% visible to avoid dual-play
+        setIsInView(entry.isIntersecting && entry.intersectionRatio >= 0.8);
+      });
+    }, { threshold: [0, 0.5, 0.8, 1.0] });
+    
     if (cardRef.current) observer.observe(cardRef.current);
     return () => observer.disconnect();
   }, []);
@@ -146,7 +150,6 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
         if (isInView) {
             video.muted = globalMuted;
             setIsMuted(globalMuted);
-            // अभिषेक भाई, हमने यहाँ से रीसेट को हटा दिया है ताकि वीडियो झटके न ले
             video.play().then(() => {
                 if (!viewCounted.current) {
                     viewCounted.current = true;

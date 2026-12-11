@@ -12,6 +12,7 @@ import { useMemo } from 'react';
 /**
  * Reels Feed Page
  * Displays a full-screen vertical scroll of short videos with Ads.
+ * Fixed "Multiple Videos Playing" by strictly separating snap points.
  */
 export default function ReelsPage() {
   const { firestore } = useFirebase();
@@ -53,13 +54,15 @@ export default function ReelsPage() {
       <div className="h-full w-full snap-y snap-mandatory overflow-y-scroll scrollbar-hide">
         {shuffledPosts.length > 0 ? (
           shuffledPosts.map((post, index) => (
-            <div key={post.id}>
+            <div key={post.id} className="h-full w-full">
+              {/* Strictly one snap point per post */}
               <div className="h-full w-full snap-start snap-always">
                 <PostCard post={post} />
               </div>
-              {/* Restored Native Ads Injection */}
+              
+              {/* Strictly separate snap point for ads */}
               {(index + 1) % 5 === 0 && (
-                <div className="h-full w-full snap-start snap-always">
+                <div key={`ad-${index}`} className="h-screen w-full snap-start snap-always bg-black">
                   <NativeAdCard />
                 </div>
               )}

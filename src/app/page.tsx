@@ -71,13 +71,15 @@ function HomeContent() {
       <div className="h-full w-full snap-y snap-mandatory overflow-y-scroll scrollbar-hide">
         {displayPosts.length > 0 ? (
           displayPosts.map((post, index) => (
-            <div key={post.id}>
-              <div className="h-full w-full snap-start snap-always">
+            <div key={post.id} className="h-full w-full snap-start snap-always">
+              {/* Separate Post Snap Point */}
+              <div className="h-full w-full">
                 <PostCard post={post} />
               </div>
-              {/* Inject Ad every 4 posts */}
+              
+              {/* Insert Ad separately so it has its own snap point */}
               {(index + 1) % 4 === 0 && (
-                <div className="h-full w-full snap-start snap-always">
+                <div key={`ad-${index}`} className="h-screen w-full snap-start snap-always bg-black">
                    <NativeAdCard />
                 </div>
               )}
