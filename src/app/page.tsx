@@ -3,6 +3,7 @@
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { collectionGroup, query, orderBy, limit } from 'firebase/firestore';
 import { PostCard } from '@/components/post-card';
+import { NativeAdCard } from '@/components/native-ad-card';
 import { Loader2, Clapperboard, Sparkles } from 'lucide-react';
 import type { Post } from '@/models/post';
 import { BottomNav } from '@/components/bottom-nav';
@@ -21,11 +22,9 @@ function HomeContent() {
 
   const { data: rawPosts, isLoading } = useCollection<Post>(reelsQuery);
 
-  // अभिषेक भाई, यहाँ हम डेटा को स्टेबल रखेंगे ताकि वीडियो बीच में न अटके
   useEffect(() => {
     if (rawPosts && rawPosts.length > 0) {
       if (!hasInitialized.current) {
-        // पहली बार लोड होने पर शफल करेंगे
         const posts = [...rawPosts];
         for (let i = posts.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
@@ -34,8 +33,6 @@ function HomeContent() {
         setDisplayPosts(posts);
         hasInitialized.current = true;
       } else {
-        // अगर डेटा अपडेट होता है (जैसे लाइक्स बढ़े), तो सिर्फ़ पुराने डेटा को अपडेट करेंगे
-        // बिना क्रम (order) बदले ताकि फीड जंप न करे
         setDisplayPosts(prev => prev.map(dp => {
           const updated = rawPosts.find(rp => rp.id === dp.id);
           return updated ? { ...dp, ...updated } : dp;
@@ -73,9 +70,17 @@ function HomeContent() {
 
       <div className="h-full w-full snap-y snap-mandatory overflow-y-scroll scrollbar-hide">
         {displayPosts.length > 0 ? (
-          displayPosts.map((post) => (
-            <div key={post.id} className="h-full w-full snap-start snap-always">
-              <PostCard post={post} />
+          displayPosts.map((post, index) => (
+            <div key={post.id}>
+              <div className="h-full w-full snap-start snap-always">
+                <PostCard post={post} />
+              </div>
+              {/* Inject Ad every 4 posts */}
+              {(index + 1) % 4 === 0 && (
+                <div className="h-full w-full snap-start snap-always">
+                   <NativeAdCard />
+                </div>
+              )}
             </div>
           ))
         ) : !isLoading && (
