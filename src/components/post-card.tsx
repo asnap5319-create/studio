@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
@@ -151,6 +150,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
         const postRef = doc(firestore, 'users', post.userId, 'posts', post.id);
         const userRef = doc(firestore, 'users', post.userId);
 
+        // Update post-specific stats
         batch.update(postRef, { 
             viewCount: increment(1),
             adImpressions: increment(1),
@@ -158,6 +158,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
         });
 
         // REVENUE BRIDGE: Update owner's total earnings directly in their ID's profile
+        // This ensures earnings go ONLY to this specific user channel/ID
         batch.update(userRef, {
             totalEarnings: increment(REVENUE_PER_VIEW),
             adImpressions: increment(1),

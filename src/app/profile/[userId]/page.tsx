@@ -134,7 +134,7 @@ export default function ProfilePage() {
                     </div>
                 </div>
 
-                {/* Dashboard & Socials - Key for real connection feedback */}
+                {/* Dashboard & Socials - Key for direct ID connection */}
                 {isOwnProfile && (
                     <div className="px-4 space-y-4">
                         <InstagramConnect userProfile={userProfile} />

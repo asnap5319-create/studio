@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState } from 'react';
@@ -43,7 +42,7 @@ export function YoutubeConnect({ userProfile }: { userProfile: any }) {
       const stats = channel.statistics;
       const snippet = channel.snippet;
 
-      // Update specific User ID with YouTube data
+      // Update specific User ID with YouTube data to lock revenue to this channel
       const userRef = doc(firestore, 'users', user.uid);
       await updateDoc(userRef, {
         youtubeConnected: true,
