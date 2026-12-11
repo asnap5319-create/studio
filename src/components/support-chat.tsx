@@ -54,7 +54,6 @@ export function SupportChat({ userProfile, stats }: SupportChatProps) {
     setIsLoading(true);
 
     try {
-      // Log to Admin support collection
       if (firestore) {
         await addDoc(collection(firestore, 'support_tickets'), {
           userId: user.uid,
@@ -72,7 +71,6 @@ export function SupportChat({ userProfile, stats }: SupportChatProps) {
           }
         });
 
-        // Custom Waiting Message as requested
         setTimeout(() => {
             setMessages(prev => [...prev, { 
                 role: 'status', 
@@ -97,7 +95,7 @@ export function SupportChat({ userProfile, stats }: SupportChatProps) {
             <User size={18} />
           </div>
           <div>
-            <h3 className="text-sm font-black uppercase">Admin Support</h3>
+            <h3 className="text-sm font-black uppercase not-italic">Admin Support</h3>
             <p className="text-[9px] text-green-500 font-bold uppercase tracking-widest">Active & Secure</p>
           </div>
         </div>

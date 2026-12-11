@@ -59,9 +59,6 @@ export default function RootLayout({
           <FCMHandler>
             <SplashScreen />
             {children}
-            
-            {/* Abhishek bhai, intrusive banner container removed as requested */}
-            
             <PwaInstallPrompt />
           </FCMHandler>
         </FirebaseClientProvider>
@@ -77,6 +74,13 @@ export default function RootLayout({
         {/* Adsterra Script Integration 2 */}
         <Script 
           src="https://bicea.org/14/e915f8c7cce368f440d031fe8ec12184"
+          strategy="afterInteractive"
+          data-cfasync="false"
+        />
+
+        {/* New Adsterra Script Integration 3 */}
+        <Script 
+          src="https://afders.org/1/fd68cb6250942c8fd08d481733648461"
           strategy="afterInteractive"
           data-cfasync="false"
         />

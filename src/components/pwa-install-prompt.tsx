@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -56,7 +55,7 @@ export function PwaInstallPrompt() {
              <Logo className="w-full h-full" />
           </div>
           <div>
-            <h4 className="text-sm font-black text-white uppercase italic">Install A.snap</h4>
+            <h4 className="text-sm font-black text-white uppercase not-italic">Install A.snap</h4>
             <p className="text-[10px] text-muted-foreground uppercase font-bold">Premium Video Feed</p>
           </div>
         </div>

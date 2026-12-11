@@ -103,7 +103,7 @@ export function ShareSheet({ postId, postOwnerId, mediaUrl, onClose }: ShareShee
     <div className="flex flex-col h-full bg-background text-foreground">
       <div className="p-6 border-b border-white/5 space-y-4">
         <div className="flex items-center justify-between">
-            <h3 className="font-black italic uppercase text-lg">Share Reel</h3>
+            <h3 className="font-black uppercase text-lg not-italic">Share Reel</h3>
             <button onClick={onClose} className="p-2 hover:bg-secondary rounded-full transition-colors">✕</button>
         </div>
 

@@ -24,7 +24,6 @@ export default function ForgotPasswordPage() {
 
     setIsLoading(true);
     try {
-      // अभिषेक भाई, ये सेटिंग्स गूगल को बोलेंगी कि लिंक सीधे हमारे ऐप पर भेजे
       const actionCodeSettings = {
         url: `https://asnap.vercel.app/reset-password`,
         handleCodeInApp: true,
@@ -70,7 +69,7 @@ export default function ForgotPasswordPage() {
               </div>
            </div>
            <div className="space-y-1">
-             <h1 className="text-3xl font-black italic tracking-tighter uppercase">Recover Account</h1>
+             <h1 className="text-3xl font-black tracking-tighter uppercase not-italic">Recover Account</h1>
              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-[0.2em]">Enter email for reset link</p>
            </div>
         </div>

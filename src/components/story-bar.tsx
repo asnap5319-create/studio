@@ -35,7 +35,7 @@ function LikesList({ postId, postOwnerId }: { postId: string, postOwnerId: strin
                 <UserRow key={item.id} userId={item.userId || item.id} timestamp={item.createdAt} />
             ))}
             {(!items || items.length === 0) && (
-                <div className="text-center py-10 opacity-40 italic text-sm">No likes yet</div>
+                <div className="text-center py-10 opacity-40 text-sm">No likes yet</div>
             )}
         </div>
     );
@@ -100,7 +100,6 @@ function StoryViewer({
     const { data: likeData } = useDoc(likeRef);
     const isLiked = !!likeData;
 
-    // Auto-advance logic
     useEffect(() => {
         setProgress(0);
         const duration = 8000; // 8 seconds per story

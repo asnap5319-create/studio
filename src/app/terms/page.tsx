@@ -10,7 +10,7 @@ export default function TermsPage() {
         <div className="min-h-screen bg-black text-white p-6 max-w-2xl mx-auto pb-24">
             <header className="flex items-center gap-4 mb-8">
                 <Button variant="ghost" size="icon" onClick={() => router.back()}><ArrowLeft /></Button>
-                <h1 className="text-2xl font-black uppercase italic">Terms of Service</h1>
+                <h1 className="text-2xl font-black uppercase not-italic">Terms of Service</h1>
             </header>
             
             <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">

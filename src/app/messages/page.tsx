@@ -107,7 +107,7 @@ export default function InboxPage() {
     <div className="flex min-h-screen flex-col text-foreground bg-background max-w-lg mx-auto border-x border-border pb-16">
       <header className="flex items-center p-4 border-b border-border sticky top-0 bg-background/80 backdrop-blur-md z-10">
         <Link href="/" className="p-2 -ml-2"><ArrowLeft className="text-foreground" /></Link>
-        <h1 className="text-xl font-black ml-4 uppercase italic tracking-tighter">Direct</h1>
+        <h1 className="text-xl font-black ml-4 uppercase tracking-tighter not-italic">Direct</h1>
       </header>
 
       <div className="flex-1 overflow-y-auto scrollbar-hide">
@@ -134,7 +134,7 @@ export default function InboxPage() {
             <div className="w-24 h-24 bg-secondary/50 rounded-full flex items-center justify-center mb-6 shadow-xl border border-border">
                 <Send className="h-12 w-12 text-primary -rotate-12" />
             </div>
-            <h2 className="text-2xl font-black italic uppercase text-foreground mb-2">Message Friends</h2>
+            <h2 className="text-2xl font-black uppercase text-foreground mb-2 not-italic">Message Friends</h2>
             <p className="text-muted-foreground text-sm font-medium">Send photos and videos to a friend.</p>
           </div>
         )}

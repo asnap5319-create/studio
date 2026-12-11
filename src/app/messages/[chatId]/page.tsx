@@ -356,7 +356,7 @@ export default function ChatPage() {
                               <AvatarFallback><User /></AvatarFallback>
                           </Avatar>
                           <div className="space-y-1">
-                              <p className={cn("font-black text-xs italic uppercase tracking-tighter", msg.senderId === user.uid ? "text-white" : "text-foreground")}>@{msg.sharedProfileName}</p>
+                              <p className={cn("font-black text-xs uppercase tracking-tighter not-italic", msg.senderId === user.uid ? "text-white" : "text-foreground")}>@{msg.sharedProfileName}</p>
                               <p className="text-[8px] uppercase font-bold opacity-60">View Profile</p>
                           </div>
                       </div>

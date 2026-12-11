@@ -25,7 +25,6 @@ export function ProfileShareSheet({ targetUserId, targetUsername, targetProfileI
   const [searchQuery, setSearchQuery] = useState('');
   const [sentTo, setSentTo] = useState<string[]>([]);
 
-  // Production URL for sharing (Private dev URLs cause 401 errors)
   const PRODUCTION_DOMAIN = "https://asnap.vercel.app";
 
   const usersQuery = useMemoFirebase(() => {
@@ -113,7 +112,7 @@ export function ProfileShareSheet({ targetUserId, targetUsername, targetProfileI
         <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
                 <Share2 className="h-5 w-5 text-primary" />
-                <h3 className="font-black italic uppercase text-lg">Share Profile</h3>
+                <h3 className="font-black uppercase text-lg not-italic">Share Profile</h3>
             </div>
             <button onClick={onClose} className="p-2 hover:bg-secondary rounded-full transition-colors">✕</button>
         </div>

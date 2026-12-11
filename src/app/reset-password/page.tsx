@@ -25,7 +25,6 @@ function ResetPasswordForm() {
   
   const oobCode = searchParams.get('oobCode');
 
-  // अभिषेक भाई, यहाँ हम कोड को वेरीफाई करेंगे जो ईमेल से आया है
   useEffect(() => {
     if (!auth || !oobCode) {
       setIsVerifying(false);
@@ -91,7 +90,7 @@ function ResetPasswordForm() {
                 <AlertTriangle className="text-red-500 h-10 w-10" />
             </div>
             <div className="space-y-2">
-                <h1 className="text-xl font-black uppercase italic">Link Error</h1>
+                <h1 className="text-xl font-black uppercase not-italic">Link Error</h1>
                 <p className="text-sm text-muted-foreground max-w-xs mx-auto">
                     {error}
                 </p>
@@ -114,7 +113,7 @@ function ResetPasswordForm() {
               </div>
            </div>
            <div className="space-y-1">
-             <h1 className="text-3xl font-black italic tracking-tighter uppercase">Set New Password</h1>
+             <h1 className="text-3xl font-black tracking-tighter uppercase not-italic">Set New Password</h1>
              <p className="text-[10px] text-muted-foreground font-bold uppercase tracking-[0.2em]">Enter your new secure password</p>
            </div>
         </div>
