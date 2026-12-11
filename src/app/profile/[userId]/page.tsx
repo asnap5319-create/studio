@@ -7,16 +7,13 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Dialog, DialogContent, DialogTitle, DialogHeader } from "@/components/ui/dialog";
 import { useCollection, useDoc, useFirebase, useMemoFirebase, useUser } from "@/firebase";
 import { collection, doc, query, orderBy, where, limit } from "firebase/firestore";
-import { MoreVertical, LogOut, BadgeCheck, Loader2, Settings, Trophy, Shield, HelpCircle, Target, ShieldCheck, Heart, Clapperboard } from "lucide-react";
+import { MoreVertical, LogOut, BadgeCheck, Loader2, Settings, Trophy, Shield, HelpCircle, Target, ShieldCheck, Heart, Clapperboard, Edit2 } from "lucide-react";
 import { useRouter, useParams } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { EditProfileSheet } from "@/components/edit-profile";
 import type { UserProfile } from "@/models/user";
 import type { Post } from "@/models/post";
 import { BottomNav } from "@/components/bottom-nav";
-import { SupportChat } from "@/components/support-chat";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
-import { ProfileShareSheet } from "@/components/profile-share-sheet";
 import { PostCard } from "@/components/post-card";
 import Image from "next/image";
 
@@ -30,8 +27,6 @@ export default function ProfilePage() {
     const { firestore, auth } = useFirebase();
     
     const [isEditSheetOpen, setIsEditSheetOpen] = useState(false);
-    const [isSupportOpen, setIsSupportOpen] = useState(false);
-    const [isShareSheetOpen, setIsShareSheetOpen] = useState(false);
     const [selectedPost, setSelectedPost] = useState<Post | null>(null);
 
     const isOwnProfile = user?.uid === userId;
@@ -68,10 +63,7 @@ export default function ProfilePage() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="bg-popover text-popover-foreground border-border rounded-2xl min-w-[220px] p-2 shadow-2xl z-[100]">
                                 <DropdownMenuItem onSelect={() => setIsEditSheetOpen(true)} className="font-bold p-4 rounded-xl focus:bg-accent cursor-pointer">
-                                    <Settings className="mr-3 h-5 w-5 text-primary" /> Edit Account
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onSelect={() => setIsShareSheetOpen(true)} className="font-bold p-4 rounded-xl focus:bg-accent cursor-pointer">
-                                    <Trophy className="mr-3 h-5 w-5 text-yellow-500" /> Share Profile
+                                    <Settings className="mr-3 h-5 w-5 text-primary" /> Edit Profile
                                 </DropdownMenuItem>
                                 {isCurrentUserAdmin && (
                                     <DropdownMenuItem onSelect={() => router.push('/admin')} className="font-bold p-4 rounded-xl focus:bg-accent cursor-pointer">
@@ -102,6 +94,17 @@ export default function ProfilePage() {
                             <p className="text-xs text-muted-foreground font-medium max-w-xs mx-auto">{userProfile?.bio || "A.snap Creator🎬"}</p>
                         </div>
                     </div>
+
+                    {isOwnProfile && (
+                        <div className="mt-6 flex gap-2">
+                             <Button 
+                                onClick={() => setIsEditSheetOpen(true)}
+                                className="flex-1 bg-secondary/50 hover:bg-secondary border border-white/5 h-11 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2"
+                             >
+                                <Edit2 size={14} /> Edit Profile
+                             </Button>
+                        </div>
+                    )}
                 </div>
 
                 <div className="grid grid-cols-3 border-y border-border/50 py-4">

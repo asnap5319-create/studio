@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -15,7 +16,7 @@ import { useFirebase, useUser } from '@/firebase';
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import type { UserProfile } from '@/models/user';
-import { Youtube, Instagram, Info, ShieldCheck } from 'lucide-react';
+import { Youtube, Instagram, Info, ShieldCheck, User } from 'lucide-react';
 
 interface EditProfileSheetProps {
   open: boolean;
@@ -63,7 +64,7 @@ export function EditProfileSheet({ open, onOpenChange, userProfile }: EditProfil
         updatedAt: serverTimestamp()
       }, { merge: true });
 
-      toast({ title: 'Profile Saved! ✅' });
+      toast({ title: 'Profile Updated! ✨' });
       onOpenChange(false);
 
     } catch (error: any) {
@@ -80,13 +81,12 @@ export function EditProfileSheet({ open, onOpenChange, userProfile }: EditProfil
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" className="rounded-t-[3rem] bg-background text-white border-none p-0 overflow-hidden h-[85vh]">
+      <SheetContent side="bottom" className="rounded-t-[3rem] bg-background text-white border-none p-0 overflow-hidden h-[85vh] z-[200]">
         <SheetHeader className="p-6 border-b border-white/5 bg-secondary/20">
-          <SheetTitle className="text-center text-xl font-black italic uppercase tracking-tighter text-white">Account Settings</SheetTitle>
+          <SheetTitle className="text-center text-xl font-black italic uppercase tracking-tighter text-white">Edit Profile</SheetTitle>
         </SheetHeader>
         
         <div className="p-6 space-y-8 overflow-y-auto h-full pb-32 scrollbar-hide">
-          {/* अभिषेक भाई, यहाँ साफ़ मैसेज डाल दिया है कि नाम और फोटो Google मैनेज कर रहा है */}
           <div className="bg-blue-600/10 border border-blue-500/20 p-5 rounded-[2rem] flex flex-col items-center text-center gap-4">
               <div className="p-3 bg-blue-500/20 rounded-2xl text-blue-400">
                 <ShieldCheck size={32} />
@@ -94,15 +94,23 @@ export function EditProfileSheet({ open, onOpenChange, userProfile }: EditProfil
               <div className="space-y-1">
                 <h4 className="font-black uppercase italic text-sm tracking-tight">Identity Protected</h4>
                 <p className="text-[10px] text-blue-300 font-bold leading-relaxed uppercase opacity-70">
-                    Your Name and Profile Picture are managed automatically by Google Security.
+                    Your Profile Picture and Name are managed by Google Security.
                 </p>
               </div>
           </div>
 
           <div className="space-y-6">
             <div className="space-y-2">
-              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Account Username</Label>
-              <Input value={username} onChange={(e) => setUsername(e.target.value)} disabled={isSaving} className="h-14 bg-secondary/50 border-white/10 rounded-2xl px-6 font-bold" />
+              <Label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1 flex items-center gap-2">
+                  <User size={10} /> Username
+              </Label>
+              <Input 
+                value={username} 
+                onChange={(e) => setUsername(e.target.value)} 
+                disabled={isSaving} 
+                placeholder="Unique username"
+                className="h-14 bg-secondary/50 border-white/10 rounded-2xl px-6 font-bold focus:ring-primary" 
+              />
             </div>
 
             <div className="space-y-2">
@@ -110,39 +118,39 @@ export function EditProfileSheet({ open, onOpenChange, userProfile }: EditProfil
               <Textarea 
                 value={bio} 
                 onChange={(e) => setBio(e.target.value)} 
-                placeholder="Tell us about yourself..."
-                className="min-h-[120px] bg-secondary/50 border-white/10 rounded-2xl p-6 resize-none"
+                placeholder="Tell the world about your Ramayan edits..."
+                className="min-h-[120px] bg-secondary/50 border-white/10 rounded-2xl p-6 resize-none focus:ring-primary"
                 disabled={isSaving}
               />
             </div>
 
             <div className="space-y-4 pt-4 border-t border-white/5">
-               <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary">Connected Links</h3>
+               <h3 className="text-xs font-black uppercase tracking-[0.2em] text-primary italic">Social Links</h3>
                
                <div className="space-y-4">
                   <div className="space-y-2">
                     <Label className="text-[9px] font-bold uppercase text-muted-foreground flex items-center gap-2">
-                      <Youtube className="h-3 w-3 text-red-500" /> YouTube URL
+                      <Youtube className="h-3 w-3 text-red-500" /> YouTube Channel URL
                     </Label>
                     <Input 
                       value={youtubeUrl} 
                       onChange={(e) => setYoutubeUrl(e.target.value)} 
-                      placeholder="https://youtube.com/@channel"
+                      placeholder="https://youtube.com/@yourchannel"
                       disabled={isSaving} 
-                      className="h-12 bg-secondary/50 border-white/10 rounded-xl px-4 text-xs" 
+                      className="h-12 bg-secondary/50 border-white/10 rounded-xl px-4 text-xs focus:ring-primary" 
                     />
                   </div>
                   
                   <div className="space-y-2">
                     <Label className="text-[9px] font-bold uppercase text-muted-foreground flex items-center gap-2">
-                      <Instagram className="h-3 w-3 text-pink-500" /> Instagram User
+                      <Instagram className="h-3 w-3 text-pink-500" /> Instagram Username
                     </Label>
                     <Input 
                       value={instagramUrl} 
                       onChange={(e) => setInstagramUrl(e.target.value)} 
                       placeholder="@username"
                       disabled={isSaving} 
-                      className="h-12 bg-secondary/50 border-white/10 rounded-xl px-4 text-xs" 
+                      className="h-12 bg-secondary/50 border-white/10 rounded-xl px-4 text-xs focus:ring-primary" 
                     />
                   </div>
                </div>
