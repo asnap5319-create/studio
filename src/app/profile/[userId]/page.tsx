@@ -7,7 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Dialog, DialogContent, DialogTitle, DialogHeader } from "@/components/ui/dialog";
 import { useCollection, useDoc, useFirebase, useMemoFirebase, useUser } from "@/firebase";
 import { collection, doc, query, orderBy } from "firebase/firestore";
-import { MoreVertical, LogOut, BadgeCheck, Loader2, Settings, ShieldCheck, Heart, Clapperboard, Edit2, LayoutDashboard, Share2, DollarSign, Globe } from "lucide-react";
+import { MoreVertical, LogOut, BadgeCheck, Loader2, Settings, ShieldCheck, Heart, Clapperboard, Edit2, LayoutDashboard, Share2, DollarSign } from "lucide-react";
 import { useRouter, useParams } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { EditProfileSheet } from "@/components/edit-profile";
@@ -49,7 +49,7 @@ export default function ProfilePage() {
         router.push('/login?auth=true');
     };
 
-    if (isUserLoading || isProfileLoading) return <div className="h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary h-10 w-10" /></div>;
+    if (isUserLoading || isProfileLoading) return <div className="flex h-screen items-center justify-center bg-background"><Loader2 className="animate-spin text-primary h-10 w-10" /></div>;
     
     return (
         <div className="min-h-screen bg-background text-foreground pb-32 select-none not-italic">
@@ -66,9 +66,6 @@ export default function ProfilePage() {
                             <DropdownMenuContent align="end" className="bg-popover text-popover-foreground border-border rounded-2xl min-w-[220px] p-2 shadow-2xl z-[100]">
                                 <DropdownMenuItem onSelect={() => setIsEditSheetOpen(true)} className="font-bold p-4 rounded-xl focus:bg-accent cursor-pointer">
                                     <Settings className="mr-3 h-5 w-5 text-primary" /> Edit Profile
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onSelect={() => router.push('/vpn')} className="font-bold p-4 rounded-xl focus:bg-accent cursor-pointer">
-                                    <Globe className="mr-3 h-5 w-5 text-blue-500" /> USA VPN Hub
                                 </DropdownMenuItem>
                                 {isCurrentUserAdmin && (
                                     <DropdownMenuItem onSelect={() => router.push('/admin')} className="font-bold p-4 rounded-xl focus:bg-accent cursor-pointer">
@@ -109,20 +106,12 @@ export default function ProfilePage() {
 
                     <div className="mt-6 flex gap-2">
                         {isOwnProfile ? (
-                            <>
-                                <Button 
-                                    onClick={() => router.push(`/profile/${userId}/dashboard`)}
-                                    className="flex-1 bg-primary hover:bg-primary/90 text-white h-11 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2 shadow-lg shadow-primary/20"
-                                >
-                                    <LayoutDashboard size={14} /> Earnings
-                                </Button>
-                                <Button 
-                                    onClick={() => router.push('/vpn')}
-                                    className="flex-1 bg-blue-600 hover:bg-blue-700 text-white h-11 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2 shadow-lg"
-                                >
-                                    <Globe size={14} /> USA VPN
-                                </Button>
-                            </>
+                            <Button 
+                                onClick={() => router.push(`/profile/${userId}/dashboard`)}
+                                className="flex-1 bg-primary hover:bg-primary/90 text-white h-11 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2 shadow-lg shadow-primary/20"
+                            >
+                                <LayoutDashboard size={14} /> Earnings Dashboard
+                            </Button>
                         ) : (
                             <>
                                 <Button className="flex-1 bg-primary text-white h-11 rounded-xl font-black uppercase text-[10px] tracking-widest">

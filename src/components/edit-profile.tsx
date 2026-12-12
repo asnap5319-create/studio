@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -89,7 +90,7 @@ export function EditProfileSheet({ open, onOpenChange, userProfile }: EditProfil
               <div className="space-y-1">
                 <h4 className="font-black uppercase text-sm tracking-tight">Identity Protected</h4>
                 <p className="text-[10px] text-blue-300 font-bold leading-relaxed uppercase opacity-70">
-                    Your Profile Picture and Name are managed by Google Security.
+                    Your profile details are stored securely on A.snap cloud.
                 </p>
               </div>
           </div>
