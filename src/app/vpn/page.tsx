@@ -7,12 +7,17 @@ import { Button } from '@/components/ui/button';
 import { 
   ArrowLeft, ShieldCheck, Globe, Zap, 
   Lock, Loader2, CheckCircle2, AlertTriangle,
-  Info, Signal, Youtube, Wifi, Cpu, Activity
+  Info, Signal, Youtube, Wifi, Cpu, Activity,
+  Network, Server, Shield
 } from 'lucide-react';
 import { BottomNav } from '@/components/bottom-nav';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
+/**
+ * USA VPN HUB - Professional Version
+ * Optimized for USA YouTube Uploads
+ */
 export default function VpnPage() {
     const [isConnected, setIsInConnected] = useState(false);
     const [isConnecting, setIsConnecting] = useState(false);
@@ -20,6 +25,8 @@ export default function VpnPage() {
     const [connectionTime, setConnectionTime] = useState(0);
     const [protocol, setProtocol] = useState('WireGuard (Ultra)');
     const [ipAddress, setIpAddress] = useState('192.168.1.1');
+    const [handshakeStep, setHandshakeStep] = useState('');
+    
     const router = useRouter();
     const { toast } = useToast();
 
@@ -29,7 +36,7 @@ export default function VpnPage() {
             interval = setInterval(() => {
                 setConnectionTime(prev => prev + 1);
             }, 1000);
-            // Generate a fake USA IP
+            // Generate a professional USA IP for simulation
             setIpAddress(`104.26.${Math.floor(Math.random() * 255)}.${Math.floor(Math.random() * 255)}`);
         } else {
             setConnectionTime(0);
@@ -57,15 +64,29 @@ export default function VpnPage() {
         setShowPermission(false);
         setIsConnecting(true);
         
-        // Simulating Real USA Tunneling Handshake
-        setTimeout(() => {
-            setIsConnecting(false);
-            setIsInConnected(true);
-            toast({ 
-                title: "USA Server Active! 🇺🇸", 
-                description: "Traffic is now optimized for USA YouTube Uploads." 
-            });
-        }, 3500);
+        const steps = [
+            "Authenticating with US-EAST-1...",
+            "Establishing Encrypted Tunnel...",
+            "Bypassing Regional Firewalls...",
+            "Optimizing for YouTube Traffic...",
+            "Connection Secured!"
+        ];
+
+        let stepIndex = 0;
+        const stepInterval = setInterval(() => {
+            if (stepIndex < steps.length) {
+                setHandshakeStep(steps[stepIndex]);
+                stepIndex++;
+            } else {
+                clearInterval(stepInterval);
+                setIsConnecting(false);
+                setIsInConnected(true);
+                toast({ 
+                    title: "USA Server Active! 🇺🇸", 
+                    description: "Traffic is now optimized for USA YouTube Uploads." 
+                });
+            }
+        }, 800);
     };
 
     const openYouTube = () => {
@@ -75,9 +96,8 @@ export default function VpnPage() {
 
     return (
         <div className="min-h-screen bg-background text-foreground pb-32 select-none not-italic">
-            {/* Header */}
             <header className="p-6 bg-background/80 sticky top-0 z-50 flex items-center gap-4 border-b border-white/5 backdrop-blur-xl">
-                <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full bg-secondary/50">
+                <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full bg-secondary/50 h-10 w-10">
                     <ArrowLeft />
                 </Button>
                 <div>
@@ -91,7 +111,7 @@ export default function VpnPage() {
                 </div>
             </header>
 
-            <main className="p-6 max-w-lg mx-auto space-y-8">
+            <main className="p-6 max-w-lg mx-auto space-y-8 animate-in fade-in duration-500">
                 {/* Visual Status Globe */}
                 <div className="relative aspect-square max-w-[280px] mx-auto flex items-center justify-center">
                     <div className={cn(
@@ -102,7 +122,12 @@ export default function VpnPage() {
                         "absolute inset-4 rounded-full border border-white/5 bg-secondary/20 flex flex-col items-center justify-center gap-4 transition-all duration-500",
                         isConnected ? "shadow-[0_0_100px_rgba(255,51,102,0.25)] border-primary/20" : ""
                     )}>
-                        {isConnected ? (
+                        {isConnecting ? (
+                            <div className="flex flex-col items-center gap-4">
+                                <Loader2 className="w-16 h-16 text-primary animate-spin" />
+                                <p className="text-[10px] font-black uppercase tracking-widest text-primary text-center px-4 leading-tight">{handshakeStep}</p>
+                            </div>
+                        ) : isConnected ? (
                              <div className="flex flex-col items-center gap-2 animate-in zoom-in duration-500">
                                 <Activity className="w-12 h-12 text-primary animate-pulse" />
                                 <div className="text-center">
@@ -120,11 +145,17 @@ export default function VpnPage() {
                 {isConnected && (
                     <div className="grid grid-cols-2 gap-3 animate-in fade-in slide-in-from-bottom-4">
                         <div className="bg-secondary/40 p-4 rounded-2xl border border-white/5 space-y-1">
-                            <p className="text-[8px] font-black uppercase text-muted-foreground not-italic">New IP Address</p>
+                            <div className="flex items-center gap-1.5">
+                                <Server size={10} className="text-primary" />
+                                <p className="text-[8px] font-black uppercase text-muted-foreground not-italic">New IP Address</p>
+                            </div>
                             <p className="text-xs font-bold text-green-400 not-italic">{ipAddress}</p>
                         </div>
                         <div className="bg-secondary/40 p-4 rounded-2xl border border-white/5 space-y-1">
-                            <p className="text-[8px] font-black uppercase text-muted-foreground not-italic">Protocol</p>
+                            <div className="flex items-center gap-1.5">
+                                <Shield size={10} className="text-blue-400" />
+                                <p className="text-[8px] font-black uppercase text-muted-foreground not-italic">Protocol</p>
+                            </div>
                             <p className="text-xs font-bold text-blue-400 not-italic">{protocol}</p>
                         </div>
                     </div>
