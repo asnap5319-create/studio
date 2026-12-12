@@ -6,12 +6,10 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Dialog, DialogContent, DialogTitle, DialogHeader } from "@/components/ui/dialog";
 import { useCollection, useDoc, useFirebase, useMemoFirebase, useUser } from "@/firebase";
 import { collection, doc, query, orderBy } from "firebase/firestore";
-import { MoreVertical, LogOut, BadgeCheck, Loader2, Settings, ShieldCheck, Heart, Clapperboard, Edit2, Youtube, LayoutDashboard, Share2, DollarSign } from "lucide-react";
+import { MoreVertical, LogOut, BadgeCheck, Loader2, Settings, ShieldCheck, Heart, Clapperboard, Edit2, LayoutDashboard, Share2, DollarSign } from "lucide-react";
 import { useRouter, useParams } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { EditProfileSheet } from "@/components/edit-profile";
-import { YoutubeConnect } from "@/components/youtube-connect";
-import { InstagramConnect } from "@/components/instagram-connect";
 import type { UserProfile } from "@/models/user";
 import type { Post } from "@/models/post";
 import { BottomNav } from "@/components/bottom-nav";
@@ -133,14 +131,6 @@ export default function ProfilePage() {
                         )}
                     </div>
                 </div>
-
-                {/* Dashboard & Socials - Key for direct ID connection */}
-                {isOwnProfile && (
-                    <div className="px-4 space-y-4">
-                        <InstagramConnect userProfile={userProfile} />
-                        <YoutubeConnect userProfile={userProfile} />
-                    </div>
-                )}
 
                 <div className="grid grid-cols-3 border-y border-border/50 py-4">
                     <div className="text-center">
