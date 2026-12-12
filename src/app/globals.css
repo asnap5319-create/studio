@@ -41,7 +41,7 @@
   * {
     @apply border-border;
     -webkit-tap-highlight-color: transparent;
-    font-style: normal !important; /* Abhishek भाई, तिरछापन पूरी तरह से ख़त्म */
+    font-style: normal !important;
   }
   body {
     @apply bg-background text-foreground;
@@ -51,7 +51,7 @@
   }
   
   h1, h2, h3, h4, h5, h6, p, span, div, button, input, textarea, a, label, i, em {
-    font-style: normal !important; /* हर एक टैग के लिए सीधा स्टाइल */
+    font-style: normal !important;
   }
 }
 
