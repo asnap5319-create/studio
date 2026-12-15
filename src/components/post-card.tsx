@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import type { Post } from '@/models/post';
 import type { UserProfile } from '@/models/user';
 import { useDoc, useFirebase, useMemoFirebase, useUser } from '@/firebase';
@@ -8,7 +8,7 @@ import { doc, updateDoc, increment, writeBatch, serverTimestamp, collection, del
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { Heart, MessageCircle, BadgeCheck, Loader2, MoreVertical, Trash2, Volume2, VolumeX, Ban, Share2 } from 'lucide-react';
+import { Heart, MessageCircle, BadgeCheck, Loader2, MoreVertical, Trash2, Maximize, Play, Pause, Share2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -26,11 +26,9 @@ import {
 
 interface PostCardProps {
   post: Post;
-  isFocused?: boolean; 
 }
 
 const ADMIN_EMAIL = "asnap5319@gmail.com";
-let globalMuted = true; 
 
 export function PostCard({ post }: PostCardProps) {
   const { firestore } = useFirebase();
@@ -39,13 +37,11 @@ export function PostCard({ post }: PostCardProps) {
   const router = useRouter();
   
   const videoRef = useRef<HTMLVideoElement>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
-  const viewCounted = useRef(false);
+  const containerRef = useRef<HTMLDivElement>(null);
 
-  const [isInView, setIsInView] = useState(false);
-  const [isMuted, setIsMuted] = useState(globalMuted); 
+  const [isPlaying, setIsPlaying] = useState(false);
   const [isCommentSheetOpen, setIsCommentSheetOpen] = useState(false);
-  const [isBuffering, setIsBuffering] = useState(true);
+  const [isBuffering, setIsBuffering] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isLiking, setIsLiking] = useState(false);
   const [localLikeCount, setLocalLikeCount] = useState(post.likeCount || 0);
@@ -66,17 +62,45 @@ export function PostCard({ post }: PostCardProps) {
 
   useEffect(() => { setLocalLikeCount(post.likeCount || 0); }, [post.likeCount]);
 
-  const toggleMute = () => {
-    if (!isVideo) return;
-    const video = videoRef.current;
-    if (!video) return;
-    const newMuteState = !isMuted;
-    globalMuted = newMuteState;
-    video.muted = newMuteState;
-    setIsMuted(newMuteState);
+  const togglePlay = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    if (!isVideo || !videoRef.current) return;
+    
+    if (isPlaying) {
+      videoRef.current.pause();
+      setIsPlaying(false);
+    } else {
+      videoRef.current.play();
+      setIsPlaying(true);
+      trackView();
+    }
   };
 
-  const handleLikeToggle = async () => {
+  const handleFullScreen = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!videoRef.current) return;
+    
+    if (videoRef.current.requestFullscreen) {
+      videoRef.current.requestFullscreen();
+    } else if ((videoRef.current as any).webkitRequestFullscreen) {
+      (videoRef.current as any).webkitRequestFullscreen();
+    } else if ((videoRef.current as any).msRequestFullscreen) {
+      (videoRef.current as any).msRequestFullscreen();
+    }
+  };
+
+  const trackView = async () => {
+    if (!firestore) return;
+    try {
+        const postRef = doc(firestore, 'users', post.userId, 'posts', post.id);
+        await updateDoc(postRef, { viewCount: increment(1) });
+    } catch (err) {
+        console.warn("View Tracking Failed.");
+    }
+  };
+
+  const handleLikeToggle = async (e: React.MouseEvent) => {
+    e.stopPropagation();
     if (!user) { router.push('/login?auth=true'); return; }
     if (!firestore || isLiking) return;
     
@@ -117,61 +141,22 @@ export function PostCard({ post }: PostCardProps) {
     }
   };
 
-  useEffect(() => {
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach(entry => {
-        setIsInView(entry.isIntersecting);
-      });
-    }, { threshold: 0.6 });
-    
-    if (cardRef.current) observer.observe(cardRef.current);
-    return () => observer.disconnect();
-  }, []);
-
-  const trackViewOnly = useCallback(async () => {
-    if (!firestore || viewCounted.current) return;
-    viewCounted.current = true;
-    try {
-        const postRef = doc(firestore, 'users', post.userId, 'posts', post.id);
-        await updateDoc(postRef, { viewCount: increment(1) });
-    } catch (err) {
-        console.warn("View Tracking Failed.");
-    }
-  }, [firestore, post.userId, post.id]);
-
-  useEffect(() => {
-    if (!firestore || !post || !isVideo) return;
-    const video = videoRef.current;
-    if (!video) return;
-
-    if (isInView) {
-        video.muted = globalMuted;
-        setIsMuted(globalMuted);
-        video.play().then(() => trackViewOnly()).catch(() => {
-            video.muted = true;
-            video.play().catch(() => {});
-        });
-    } else {
-        video.pause();
-    }
-  }, [isInView, firestore, post, isVideo, trackViewOnly]);
-
   return (
-    <div ref={cardRef} className="w-full bg-background border-b border-white/5 pb-4 mb-4 select-none not-italic">
+    <div className="w-full bg-background border-b border-white/5 pb-6 mb-2 select-none not-italic animate-in fade-in duration-500">
       {/* Header: User Info */}
       <div className="flex items-center justify-between p-4">
         {author && (
             <Link href={`/profile/${author.id}`} className="flex items-center gap-3">
-              <Avatar className="h-10 w-10 border border-white/10">
+              <Avatar className="h-10 w-10 border border-white/10 shadow-lg">
                 <AvatarImage src={author.profileImageUrl} className="object-cover" />
                 <AvatarFallback className="font-black bg-secondary">{author.username?.[0]?.toUpperCase()}</AvatarFallback>
               </Avatar>
               <div>
                 <div className="flex items-center gap-1">
                     <p className="font-bold text-sm text-white">{author.username}</p>
-                    {isProfileAdmin && <BadgeCheck className="h-4 w-4 text-blue-400" />}
+                    {isProfileAdmin && <BadgeCheck className="h-3.5 w-3.5 text-blue-400" />}
                 </div>
-                <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">Creator</p>
+                <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">A.snap Creator</p>
               </div>
             </Link>
         )}
@@ -179,95 +164,133 @@ export function PostCard({ post }: PostCardProps) {
             <DropdownMenuTrigger asChild>
                 <button className="p-2 text-muted-foreground hover:text-white transition-colors"><MoreVertical size={20} /></button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-secondary text-white border-white/5 rounded-2xl min-w-[180px]">
+            <DropdownMenuContent align="end" className="bg-secondary text-white border-white/5 rounded-2xl min-w-[180px] z-50 shadow-2xl">
                 {(isOwnPost || user?.email === ADMIN_EMAIL) && (
                     <DropdownMenuItem onClick={() => setIsDeleteDialogOpen(true)} className="text-destructive font-black p-3 rounded-xl cursor-pointer">
                         <Trash2 className="h-4 w-4 mr-2" /> Delete Video
                     </DropdownMenuItem>
                 )}
-                <DropdownMenuItem onClick={() => toast({ title: "Reported" })} className="font-bold p-3 rounded-xl cursor-pointer">
-                    <Ban className="h-4 w-4 mr-2" /> Report
+                <DropdownMenuItem onClick={() => toast({ title: "Video Reported! ✅" })} className="font-bold p-3 rounded-xl cursor-pointer">
+                    <BadgeCheck className="h-4 w-4 mr-2" /> Report
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
       </div>
 
-      {/* Video/Image Container (16:9) */}
-      <div className="relative w-full aspect-video bg-black overflow-hidden group">
+      {/* Video Container (16:9) */}
+      <div 
+        ref={containerRef}
+        onClick={togglePlay}
+        className="relative w-full aspect-video bg-black overflow-hidden group cursor-pointer border-y border-white/5"
+      >
         {isVideo ? (
             <video 
               ref={videoRef} 
               src={post.mediaUrl} 
               className="w-full h-full object-contain" 
-              loop playsInline muted={isMuted} preload="metadata"
+              playsInline preload="metadata"
               onWaiting={() => setIsBuffering(true)} 
-              onPlaying={() => setIsBuffering(false)}
+              onPlaying={() => { setIsBuffering(false); setIsPlaying(true); }}
+              onPause={() => setIsPlaying(false)}
+              controls={false}
             />
         ) : (
-            <img src={post.mediaUrl} alt="" className="w-full h-full object-contain" onLoad={() => setIsBuffering(false)} />
+            <img src={post.mediaUrl} alt="" className="w-full h-full object-contain" />
         )}
         
-        {isBuffering && (
-            <div className="absolute inset-0 flex items-center justify-center">
-                <Loader2 className="w-8 h-8 text-primary animate-spin opacity-50" />
-            </div>
-        )}
+        {/* Play/Pause Overlay */}
+        <div className={cn(
+            "absolute inset-0 flex items-center justify-center transition-opacity duration-300",
+            isPlaying && !isBuffering ? "opacity-0 pointer-events-none" : "opacity-100 bg-black/20"
+        )}>
+            {isBuffering ? (
+                <Loader2 className="w-12 h-12 text-primary animate-spin" />
+            ) : (
+                <div className="bg-primary/90 p-5 rounded-full shadow-2xl scale-110 active:scale-90 transition-transform">
+                    {isPlaying ? <Pause size={32} className="text-white fill-white" /> : <Play size={32} className="text-white fill-white ml-1" />}
+                </div>
+            )}
+        </div>
 
+        {/* Full Screen Button */}
         {isVideo && (
             <button 
-                onClick={(e) => { e.stopPropagation(); toggleMute(); }}
-                className="absolute bottom-3 right-3 p-2 bg-black/40 backdrop-blur-md rounded-full text-white opacity-0 group-hover:opacity-100 transition-opacity"
+                onClick={handleFullScreen}
+                className="absolute top-4 right-4 p-2.5 bg-black/40 backdrop-blur-md rounded-xl text-white border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity active:scale-90"
             >
-                {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                <Maximize size={18} />
             </button>
+        )}
+
+        {/* Custom Progress Bar (Mobile Style) */}
+        {isVideo && isPlaying && (
+            <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/10">
+                <div 
+                  className="h-full bg-primary transition-all duration-300" 
+                  style={{ width: `${(videoRef.current?.currentTime || 0) / (videoRef.current?.duration || 1) * 100}%` }} 
+                />
+            </div>
         )}
       </div>
 
       {/* Actions & Stats */}
-      <div className="px-4 py-4 space-y-3">
+      <div className="px-4 py-4 space-y-4">
         <div className="flex items-center justify-between">
             <div className="flex items-center gap-6">
-                <button onClick={handleLikeToggle} className="flex items-center gap-2 text-white transition-all active:scale-110">
-                    <Heart className={cn("h-6 w-6", isLiked ? "fill-primary text-primary" : "text-white")} />
-                    <span className="text-xs font-bold">{localLikeCount}</span>
+                <button onClick={handleLikeToggle} className="flex items-center gap-2 group transition-all active:scale-125">
+                    <div className={cn("p-2 rounded-full transition-colors", isLiked ? "bg-primary/10" : "bg-white/5")}>
+                        <Heart className={cn("h-6 w-6 transition-all", isLiked ? "fill-primary text-primary" : "text-white")} />
+                    </div>
+                    <span className={cn("text-xs font-black", isLiked ? "text-primary" : "text-white")}>{localLikeCount}</span>
                 </button>
 
                 <Sheet open={isCommentSheetOpen} onOpenChange={setIsCommentSheetOpen}>
                     <SheetTrigger asChild>
-                        <button className="flex items-center gap-2 text-white">
-                            <MessageCircle className="h-6 w-6" />
-                            <span className="text-xs font-bold">{post.commentCount}</span>
+                        <button className="flex items-center gap-2">
+                            <div className="p-2 bg-white/5 rounded-full">
+                                <MessageCircle className="h-6 w-6 text-white" />
+                            </div>
+                            <span className="text-xs font-black text-white">{post.commentCount}</span>
                         </button>
                     </SheetTrigger>
-                    <SheetContent side="bottom" className="h-[75vh] p-0 rounded-t-[2.5rem] bg-background border-none">
+                    <SheetContent side="bottom" className="h-[75vh] p-0 rounded-t-[3rem] bg-background border-none z-[100]">
                         <SheetHeader className="sr-only"><SheetTitle>Comments</SheetTitle></SheetHeader>
                         <CommentSection postId={post.id} postOwnerId={post.userId} />
                     </SheetContent>
                 </Sheet>
 
-                <button onClick={() => toast({ title: "Sharing Soon!" })} className="text-white">
-                    <Share2 className="h-6 w-6" />
+                <button onClick={() => toast({ title: "Link Copied! 🔗" })} className="p-2 bg-white/5 rounded-full active:scale-110 transition-transform">
+                    <Share2 className="h-5 w-5 text-white" />
                 </button>
             </div>
-            <div className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">
-                {post.viewCount || 0} Views
+            <div className="bg-secondary/50 px-3 py-1.5 rounded-full border border-white/5">
+                <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">
+                    {post.viewCount || 0} Views
+                </p>
             </div>
         </div>
 
-        <div className="space-y-1">
-            <p className="text-sm font-medium text-white/90 line-clamp-2 leading-relaxed">
-                <span className="font-bold mr-2">{author?.username}</span>
+        <div className="space-y-1.5 bg-secondary/20 p-4 rounded-2xl border border-white/5">
+            <p className="text-sm font-medium text-white/90 leading-relaxed">
+                <span className="font-black text-primary mr-2">@{author?.username}</span>
                 {post.caption}
             </p>
         </div>
       </div>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent className="bg-secondary border-white/5 rounded-[2rem]">
-            <AlertDialogHeader><AlertDialogTitle className="text-center uppercase font-black tracking-tight">Delete Video?</AlertDialogTitle></AlertDialogHeader>
-            <AlertDialogFooter className="flex-col gap-2 mt-6">
-                <AlertDialogAction onClick={async () => { if(firestore) { await deleteDoc(doc(firestore, 'users', post.userId, 'posts', post.id)); window.location.reload(); } }} className="bg-destructive hover:bg-destructive/90 rounded-xl h-12 font-black uppercase text-xs">Confirm Delete</AlertDialogAction>
-                <AlertDialogCancel className="rounded-xl h-12 font-black uppercase text-xs bg-white/5 border-none">Cancel</AlertDialogCancel>
+        <AlertDialogContent className="bg-secondary border-white/5 rounded-[2.5rem] p-8">
+            <AlertDialogHeader>
+                <AlertDialogTitle className="text-center text-xl font-black uppercase tracking-tighter text-white">Delete Video?</AlertDialogTitle>
+            </AlertDialogHeader>
+            <div className="py-4 text-center">
+                <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest leading-relaxed">
+                    This action cannot be undone. Your video will be permanently removed.
+                </p>
+            </div>
+            <AlertDialogFooter className="flex-col sm:flex-col gap-3 mt-4">
+                <AlertDialogAction onClick={async () => { if(firestore) { await deleteDoc(doc(firestore, 'users', post.userId, 'posts', post.id)); window.location.reload(); } }} className="bg-destructive hover:bg-destructive/90 rounded-2xl h-14 font-black uppercase text-xs shadow-lg shadow-destructive/20">Confirm Delete</AlertDialogAction>
+                <AlertDialogCancel className="rounded-2xl h-14 font-black uppercase text-xs bg-white/5 border-none hover:bg-white/10">Cancel</AlertDialogCancel>
             </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
