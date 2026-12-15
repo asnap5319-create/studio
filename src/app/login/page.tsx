@@ -1,4 +1,3 @@
-
 'use client';
 
 import { Button } from "@/components/ui/button";
@@ -33,10 +32,8 @@ function LoginForm() {
       if (user) {
         router.replace('/');
       } else if (!showAuth) {
-        // If the URL doesn't specifically ask for auth, don't show login
         router.replace('/');
       } else {
-        // Show the login page only if specifically requested
         setIsRedirecting(false);
       }
     }
@@ -65,7 +62,7 @@ function LoginForm() {
         updatedAt: serverTimestamp(),
         ...(!userDoc.exists() ? {
           createdAt: serverTimestamp(),
-          bio: "A.snap Creator 🎬",
+          bio: "Hot Video Creator 🎬",
         } : {})
       }, { merge: true });
       
@@ -107,7 +104,6 @@ function LoginForm() {
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4 relative">
-      {/* Back to Home Button */}
       <button 
         onClick={() => router.push('/')}
         className="absolute top-10 left-6 flex items-center gap-2 text-muted-foreground hover:text-white transition-colors group"
@@ -115,7 +111,7 @@ function LoginForm() {
         <div className="p-2 bg-white/5 rounded-full group-hover:bg-white/10">
           <ArrowLeft size={20} />
         </div>
-        <span className="text-[10px] font-black uppercase tracking-widest not-italic">Watch Reels</span>
+        <span className="text-[10px] font-black uppercase tracking-widest not-italic">Watch Videos</span>
       </button>
 
       <div className="w-full max-sm:max-w-sm space-y-12 text-center py-8">
@@ -124,8 +120,8 @@ function LoginForm() {
                 <Logo className="w-full h-full" />
             </div>
             <div className="space-y-1">
-                <h1 className="text-4xl font-black tracking-tighter uppercase not-italic">A.snap</h1>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em] not-italic">Premium Video Sharing</p>
+                <h1 className="text-4xl font-black tracking-tighter uppercase not-italic">Hot Video</h1>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em] not-italic">Premium 18+ Sharing</p>
             </div>
         </div>
 
@@ -169,7 +165,7 @@ function LoginForm() {
                 <span className="w-full border-t border-white/5"></span>
               </div>
               <div className="relative flex justify-center text-[10px] uppercase">
-                <span className="bg-background px-4 text-muted-foreground font-bold tracking-[0.3em] not-italic">New to A.snap?</span>
+                <span className="bg-background px-4 text-muted-foreground font-bold tracking-[0.3em] not-italic">New to Hot Video?</span>
               </div>
             </div>
 

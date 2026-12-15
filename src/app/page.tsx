@@ -42,7 +42,7 @@ function HomeContent() {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
           <Loader2 className="animate-spin text-primary h-10 w-10" />
-          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary animate-pulse not-italic">A.snap Hub</p>
+          <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary animate-pulse not-italic">Hot Video Hub</p>
       </div>
     );
   }
@@ -53,8 +53,8 @@ function HomeContent() {
       <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-xl border-b border-white/5 px-4 py-3 space-y-3">
           <div className="flex justify-between items-center h-10">
               <div className="flex items-center gap-2">
-                 <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center font-black text-white">A</div>
-                 <h1 className="text-lg font-black tracking-tighter uppercase hidden sm:block">A.snap Video</h1>
+                 <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center font-black text-white">H</div>
+                 <h1 className="text-lg font-black tracking-tighter uppercase hidden sm:block">Hot Video</h1>
               </div>
 
               {/* ID Search Bar */}

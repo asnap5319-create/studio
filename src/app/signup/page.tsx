@@ -45,7 +45,7 @@ export default function SignupPage() {
         updatedAt: serverTimestamp(),
         ...(!userDoc.exists() ? {
           createdAt: serverTimestamp(),
-          bio: "A.snap Creator 🎬",
+          bio: "Hot Video Creator 🎬",
         } : {})
       }, { merge: true });
       
@@ -84,10 +84,10 @@ export default function SignupPage() {
         profileImageUrl,
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
-        bio: "A.snap Creator 🎬",
+        bio: "Hot Video Creator 🎬",
       });
 
-      toast({ title: "Success", description: "Welcome to A.snap!" });
+      toast({ title: "Success", description: "Welcome to Hot Video!" });
       router.push('/');
     } catch (error: any) {
       console.error("Signup error:", error);
@@ -106,7 +106,7 @@ export default function SignupPage() {
             </div>
             <div className="space-y-1">
                 <h1 className="text-3xl font-black tracking-tighter uppercase">Create Account</h1>
-                <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-[0.3em]">Join the premium community</p>
+                <p className="text-[9px] font-bold text-muted-foreground uppercase tracking-[0.3em]">Join Hot Video Community</p>
             </div>
         </div>
         

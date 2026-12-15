@@ -55,8 +55,8 @@ export function PwaInstallPrompt() {
              <Logo className="w-full h-full" />
           </div>
           <div>
-            <h4 className="text-sm font-black text-white uppercase not-italic">Install A.snap</h4>
-            <p className="text-[10px] text-muted-foreground uppercase font-bold">Premium Video Feed</p>
+            <h4 className="text-sm font-black text-white uppercase not-italic">Install Hot Video</h4>
+            <p className="text-[10px] text-muted-foreground uppercase font-bold">Premium 18+ Feed</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
