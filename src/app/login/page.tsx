@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from "@/components/ui/button";
@@ -30,10 +31,13 @@ function LoginForm() {
   useEffect(() => {
     if (!isUserLoading) {
       if (user) {
+        // If already logged in, go to home
         router.replace('/');
       } else if (!showAuth) {
+        // If not forcing auth and not logged in, go to home (Guest Mode)
         router.replace('/');
       } else {
+        // If specifically coming to login, stay here
         setIsRedirecting(false);
       }
     }

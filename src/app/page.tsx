@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
@@ -14,6 +15,7 @@ function HomeContent() {
   const [displayPosts, setDisplayPosts] = useState<Post[]>([]);
   const hasInitialized = useRef(false);
 
+  // Home Feed is now fully public
   const reelsQuery = useMemoFirebase(() => 
     firestore ? query(collectionGroup(firestore, 'posts'), orderBy('createdAt', 'desc'), limit(60)) : null, 
     [firestore]
@@ -25,6 +27,7 @@ function HomeContent() {
     if (rawPosts && rawPosts.length > 0) {
       if (!hasInitialized.current) {
         const posts = [...rawPosts];
+        // Shuffle for variety
         for (let i = posts.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [posts[i], posts[j]] = [posts[j], posts[i]];
@@ -74,6 +77,7 @@ function HomeContent() {
                 <PostCard post={post} />
               </div>
               
+              {/* Show Ads every 3 Reels */}
               {(index + 1) % 3 === 0 && (
                 <div key={`ad-${index}`} className="h-screen w-full snap-start snap-always bg-black">
                    <NativeAdCard />
