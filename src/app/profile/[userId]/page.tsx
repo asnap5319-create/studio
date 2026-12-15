@@ -1,4 +1,3 @@
-
 'use client';
 import { useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -142,7 +141,7 @@ export default function ProfilePage() {
 
                 <div className="grid grid-cols-3 gap-0.5 px-0.5">
                     {posts?.map((post) => (
-                        <div key={post.id} className="aspect-[9/16] relative bg-secondary cursor-pointer hover:opacity-80 transition-opacity" onClick={() => setSelectedPost(post)}>
+                        <div key={post.id} className="aspect-video relative bg-secondary cursor-pointer hover:opacity-80 transition-opacity" onClick={() => setSelectedPost(post)}>
                             {post.mediaType === 'video' || post.mediaUrl.includes('/video/upload/') ? (
                                 <video src={post.mediaUrl} className="w-full h-full object-cover" muted playsInline />
                             ) : (
@@ -164,10 +163,10 @@ export default function ProfilePage() {
             </main>
 
             <Dialog open={!!selectedPost} onOpenChange={(open) => !open && setSelectedPost(null)}>
-                <DialogContent className="p-0 border-0 bg-black w-full max-w-lg h-screen sm:h-[90vh] flex items-center justify-center">
+                <DialogContent className="p-0 border-0 bg-black w-full max-w-4xl h-auto aspect-video flex items-center justify-center overflow-hidden">
                     {selectedPost && (
                     <>
-                        <DialogHeader className="sr-only"><DialogTitle>Post Preview</DialogTitle></DialogHeader>
+                        <DialogHeader className="sr-only"><DialogTitle>Video Preview</DialogTitle></DialogHeader>
                         <PostCard post={selectedPost} isFocused />
                     </>
                     )}

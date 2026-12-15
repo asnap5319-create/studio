@@ -26,11 +26,12 @@ import {
 
 interface PostCardProps {
   post: Post;
+  isFocused?: boolean;
 }
 
 const ADMIN_EMAIL = "asnap5319@gmail.com";
 
-export function PostCard({ post }: PostCardProps) {
+export function PostCard({ post, isFocused = false }: PostCardProps) {
   const { firestore } = useFirebase();
   const { user } = useUser();
   const { toast } = useToast();
@@ -80,12 +81,13 @@ export function PostCard({ post }: PostCardProps) {
     e.stopPropagation();
     if (!videoRef.current) return;
     
-    if (videoRef.current.requestFullscreen) {
-      videoRef.current.requestFullscreen();
-    } else if ((videoRef.current as any).webkitRequestFullscreen) {
-      (videoRef.current as any).webkitRequestFullscreen();
-    } else if ((videoRef.current as any).msRequestFullscreen) {
-      (videoRef.current as any).msRequestFullscreen();
+    const v = videoRef.current;
+    if (v.requestFullscreen) {
+      v.requestFullscreen();
+    } else if ((v as any).webkitRequestFullscreen) {
+      (v as any).webkitRequestFullscreen();
+    } else if ((v as any).msRequestFullscreen) {
+      (v as any).msRequestFullscreen();
     }
   };
 
@@ -142,46 +144,54 @@ export function PostCard({ post }: PostCardProps) {
   };
 
   return (
-    <div className="w-full bg-background border-b border-white/5 pb-6 mb-2 select-none not-italic animate-in fade-in duration-500">
-      {/* Header: User Info */}
-      <div className="flex items-center justify-between p-4">
-        {author && (
-            <Link href={`/profile/${author.id}`} className="flex items-center gap-3">
-              <Avatar className="h-10 w-10 border border-white/10 shadow-lg">
-                <AvatarImage src={author.profileImageUrl} className="object-cover" />
-                <AvatarFallback className="font-black bg-secondary">{author.username?.[0]?.toUpperCase()}</AvatarFallback>
-              </Avatar>
-              <div>
-                <div className="flex items-center gap-1">
-                    <p className="font-bold text-sm text-white">{author.username}</p>
-                    {isProfileAdmin && <BadgeCheck className="h-3.5 w-3.5 text-blue-400" />}
+    <div className={cn(
+      "w-full bg-background border-b border-white/5 pb-6 select-none not-italic animate-in fade-in duration-500",
+      isFocused ? "max-w-4xl mx-auto" : "mb-2"
+    )}>
+      {/* Header: User Info (Hidden in focused view if needed, but keeping for context) */}
+      {!isFocused && (
+        <div className="flex items-center justify-between p-4">
+          {author && (
+              <Link href={`/profile/${author.id}`} className="flex items-center gap-3">
+                <Avatar className="h-10 w-10 border border-white/10 shadow-lg">
+                  <AvatarImage src={author.profileImageUrl} className="object-cover" />
+                  <AvatarFallback className="font-black bg-secondary">{author.username?.[0]?.toUpperCase()}</AvatarFallback>
+                </Avatar>
+                <div>
+                  <div className="flex items-center gap-1">
+                      <p className="font-bold text-sm text-white">{author.username}</p>
+                      {isProfileAdmin && <BadgeCheck className="h-3.5 w-3.5 text-blue-400" />}
+                  </div>
+                  <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">A.snap Creator</p>
                 </div>
-                <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">A.snap Creator</p>
-              </div>
-            </Link>
-        )}
-        <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-                <button className="p-2 text-muted-foreground hover:text-white transition-colors"><MoreVertical size={20} /></button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-secondary text-white border-white/5 rounded-2xl min-w-[180px] z-50 shadow-2xl">
-                {(isOwnPost || user?.email === ADMIN_EMAIL) && (
-                    <DropdownMenuItem onClick={() => setIsDeleteDialogOpen(true)} className="text-destructive font-black p-3 rounded-xl cursor-pointer">
-                        <Trash2 className="h-4 w-4 mr-2" /> Delete Video
-                    </DropdownMenuItem>
-                )}
-                <DropdownMenuItem onClick={() => toast({ title: "Video Reported! ✅" })} className="font-bold p-3 rounded-xl cursor-pointer">
-                    <BadgeCheck className="h-4 w-4 mr-2" /> Report
-                </DropdownMenuItem>
-            </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+              </Link>
+          )}
+          <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                  <button className="p-2 text-muted-foreground hover:text-white transition-colors"><MoreVertical size={20} /></button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="bg-secondary text-white border-white/5 rounded-2xl min-w-[180px] z-50 shadow-2xl">
+                  {(isOwnPost || user?.email === ADMIN_EMAIL) && (
+                      <DropdownMenuItem onClick={() => setIsDeleteDialogOpen(true)} className="text-destructive font-black p-3 rounded-xl cursor-pointer">
+                          <Trash2 className="h-4 w-4 mr-2" /> Delete Video
+                      </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem onClick={() => toast({ title: "Video Reported! ✅" })} className="font-bold p-3 rounded-xl cursor-pointer">
+                      <BadgeCheck className="h-4 w-4 mr-2" /> Report
+                  </DropdownMenuItem>
+              </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      )}
 
-      {/* Video Container (16:9) */}
+      {/* Video Container (Strict 16:9 YouTube Style) */}
       <div 
         ref={containerRef}
         onClick={togglePlay}
-        className="relative w-full aspect-video bg-black overflow-hidden group cursor-pointer border-y border-white/5"
+        className={cn(
+          "relative w-full aspect-video bg-black overflow-hidden group cursor-pointer border-y border-white/5 shadow-2xl",
+          isFocused && "rounded-2xl"
+        )}
       >
         {isVideo ? (
             <video 
@@ -234,7 +244,7 @@ export function PostCard({ post }: PostCardProps) {
       </div>
 
       {/* Actions & Stats */}
-      <div className="px-4 py-4 space-y-4">
+      <div className={cn("px-4 py-4 space-y-4", isFocused && "bg-secondary/10 rounded-b-2xl")}>
         <div className="flex items-center justify-between">
             <div className="flex items-center gap-6">
                 <button onClick={handleLikeToggle} className="flex items-center gap-2 group transition-all active:scale-125">
