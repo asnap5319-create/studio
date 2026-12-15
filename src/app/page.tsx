@@ -3,11 +3,11 @@
 import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
 import { collection, collectionGroup, query, orderBy, limit, where } from 'firebase/firestore';
 import { PostCard } from '@/components/post-card';
-import { Loader2, Clapperboard, Search, LogIn, User } from 'lucide-react';
+import { Loader2, Clapperboard, Search } from 'lucide-react';
 import type { Post } from '@/models/post';
 import type { UserProfile } from '@/models/user';
 import { BottomNav } from '@/components/bottom-nav';
-import { Suspense, useState, useEffect, useRef } from 'react';
+import { Suspense, useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -15,17 +15,15 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 function HomeContent() {
   const { firestore } = useFirebase();
   const { user } = useUser();
-  const [displayPosts, setDisplayPosts] = useState<Post[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const hasInitialized = useRef(false);
 
   // Feed Query: Professional 16:9 videos
   const feedQuery = useMemoFirebase(() => 
     firestore ? query(collectionGroup(firestore, 'posts'), orderBy('createdAt', 'desc'), limit(50)) : null, 
     [firestore]
   );
-  const { data: rawPosts, isLoading } = useCollection<Post>(feedQuery);
+  const { data: posts, isLoading } = useCollection<Post>(feedQuery);
 
   // Search Query: Global ID Search
   const usersQuery = useMemoFirebase(() => {
@@ -40,21 +38,7 @@ function HomeContent() {
   }, [firestore, searchQuery]);
   const { data: searchResults } = useCollection<UserProfile>(usersQuery);
 
-  useEffect(() => {
-    if (rawPosts && rawPosts.length > 0) {
-      if (!hasInitialized.current) {
-        setDisplayPosts([...rawPosts]);
-        hasInitialized.current = true;
-      } else {
-        setDisplayPosts(prev => prev.map(dp => {
-          const updated = rawPosts.find(rp => rp.id === dp.id);
-          return updated ? { ...dp, ...updated } : dp;
-        }));
-      }
-    }
-  }, [rawPosts]);
-
-  if (isLoading && displayPosts.length === 0) {
+  if (isLoading && (!posts || posts.length === 0)) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4">
           <Loader2 className="animate-spin text-primary h-10 w-10" />
@@ -136,8 +120,8 @@ function HomeContent() {
 
       {/* Main Feed: 16:9 Landscape Grid */}
       <main className="max-w-3xl mx-auto py-2">
-        {displayPosts.length > 0 ? (
-          displayPosts.map((post) => (
+        {posts && posts.length > 0 ? (
+          posts.map((post) => (
             <PostCard key={post.id} post={post} />
           ))
         ) : !isLoading && (

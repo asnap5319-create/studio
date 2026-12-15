@@ -49,6 +49,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
   const [isBuffering, setIsBuffering] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isLiking, setIsLiking] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [localLikeCount, setLocalLikeCount] = useState(post.likeCount || 0);
   const [isMuted, setIsMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -64,6 +65,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
   const authorRef = useMemoFirebase(() => (firestore) ? doc(firestore, 'users', post.userId) : null, [firestore, post.userId]);
   const { data: author } = useDoc<UserProfile>(authorRef);
   const isProfileAdmin = author?.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
+  const isCurrentUserAdmin = user?.email?.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
 
   const likeRef = useMemoFirebase(() => (firestore && user?.uid) ? doc(firestore, 'users', post.userId, 'posts', post.id, 'likes', user.uid) : null, [firestore, user, post.id, post.userId]);
   const { data: likeData } = useDoc(likeRef);
@@ -155,6 +157,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
     
     const shouldLike = !isLiked;
     setIsLiking(true);
+    // Optimistic UI update
     setLocalLikeCount(prev => shouldLike ? prev + 1 : Math.max(0, prev - 1));
 
     try {
@@ -184,9 +187,25 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
       await batch.commit(); 
     } catch (e) { 
         console.error("Like Error:", e);
+        // Rollback on error
         setLocalLikeCount(prev => shouldLike ? Math.max(0, prev - 1) : prev + 1); 
     } finally { 
         setIsLiking(false); 
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!firestore || isDeleting) return;
+    setIsDeleting(true);
+    try {
+        await deleteDoc(doc(firestore, 'users', post.userId, 'posts', post.id));
+        toast({ title: "Video Deleted! 🗑️", description: "Aapki video safaltapurvak hata di gayi hai." });
+    } catch (err) {
+        console.error("Delete Error:", err);
+        toast({ variant: 'destructive', title: "Delete Failed", description: "Video delete karne me dikkat hui." });
+    } finally {
+        setIsDeleting(false);
+        setIsDeleteDialogOpen(false);
     }
   };
 
@@ -219,7 +238,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
                 <button className="p-2 text-muted-foreground hover:text-white transition-colors"><MoreVertical size={20} /></button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="bg-secondary text-white border-white/5 rounded-2xl min-w-[180px] z-50 shadow-2xl">
-                {(isOwnPost || user?.email === ADMIN_EMAIL) && (
+                {(isOwnPost || isCurrentUserAdmin) && (
                     <DropdownMenuItem onClick={() => setIsDeleteDialogOpen(true)} className="text-destructive font-black p-3 rounded-xl cursor-pointer">
                         <Trash2 className="h-4 w-4 mr-2" /> Delete Video
                     </DropdownMenuItem>
@@ -392,7 +411,13 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
                 </p>
             </div>
             <AlertDialogFooter className="flex-col sm:flex-col gap-3 mt-4">
-                <AlertDialogAction onClick={async () => { if(firestore) { await deleteDoc(doc(firestore, 'users', post.userId, 'posts', post.id)); window.location.reload(); } }} className="bg-destructive hover:bg-destructive/90 rounded-2xl h-14 font-black uppercase text-xs shadow-lg shadow-destructive/20">Confirm Delete</AlertDialogAction>
+                <AlertDialogAction 
+                    onClick={handleDelete} 
+                    disabled={isDeleting}
+                    className="bg-destructive hover:bg-destructive/90 rounded-2xl h-14 font-black uppercase text-xs shadow-lg shadow-destructive/20"
+                >
+                    {isDeleting ? "Deleting..." : "Confirm Delete"}
+                </AlertDialogAction>
                 <AlertDialogCancel className="rounded-2xl h-14 font-black uppercase text-xs bg-white/5 border-none hover:bg-white/10">Cancel</AlertDialogCancel>
             </AlertDialogFooter>
         </AlertDialogContent>
