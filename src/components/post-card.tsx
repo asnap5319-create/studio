@@ -11,7 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { 
   Heart, MessageCircle, BadgeCheck, Loader2, MoreVertical, 
   Trash2, Maximize, Play, Pause, Share2, Volume2, VolumeX,
-  SkipBack, SkipForward
+  SkipBack, SkipForward, Minimize
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -56,6 +56,7 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [showControls, setShowControls] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const isVideo = useMemo(() => {
     if (post.mediaType === 'video') return true;
@@ -90,6 +91,15 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
     };
   }, []);
 
+  // Listen for fullscreen change events to sync state
+  useEffect(() => {
+    const handleFsChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+    document.addEventListener('fullscreenchange', handleFsChange);
+    return () => document.removeEventListener('fullscreenchange', handleFsChange);
+  }, []);
+
   const togglePlay = (e?: React.MouseEvent) => {
     e?.stopPropagation();
     if (!isVideo || !videoRef.current) return;
@@ -105,6 +115,7 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
   };
 
   const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    e.stopPropagation();
     const time = Number(e.target.value);
     if (videoRef.current) {
       videoRef.current.currentTime = time;
@@ -125,15 +136,24 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const handleFullScreen = (e: React.MouseEvent) => {
+  const handleFullScreenToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!containerRef.current) return;
     
     const container = containerRef.current;
-    if (container.requestFullscreen) {
-      container.requestFullscreen();
-    } else if ((container as any).webkitRequestFullscreen) {
-      (container as any).webkitRequestFullscreen();
+    
+    if (!document.fullscreenElement) {
+      if (container.requestFullscreen) {
+        container.requestFullscreen();
+      } else if ((container as any).webkitRequestFullscreen) {
+        (container as any).webkitRequestFullscreen();
+      }
+    } else {
+      if (document.exitFullscreen) {
+        document.exitFullscreen();
+      } else if ((document as any).webkitExitFullscreen) {
+        (document as any).webkitExitFullscreen();
+      }
     }
   };
 
@@ -249,7 +269,7 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
         ref={containerRef}
         className={cn(
           "relative w-full aspect-video bg-black overflow-hidden group cursor-pointer shadow-2xl transition-all duration-300",
-          isFocused && "rounded-2xl"
+          isFocused && !isFullscreen && "rounded-2xl"
         )}
         onClick={() => setShowControls(!showControls)}
       >
@@ -279,41 +299,39 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
                    <h3 className="text-sm font-bold text-white truncate max-w-[250px]">{post.caption}</h3>
                    <p className="text-[10px] text-white/60 font-medium">@{author?.username}</p>
                 </div>
-                {/* Removed top right icons (Cast, Captions, Settings) as requested */}
             </div>
 
-            <div className="flex items-center justify-center gap-10 md:gap-20">
+            <div className="flex items-center justify-center gap-8 md:gap-16">
                 <button onClick={(e) => skipTime(-10, e)} className="p-2 text-white hover:scale-110 transition-transform flex flex-col items-center gap-1">
-                    <SkipBack size={32} className="fill-white" />
-                    <span className="text-[10px] font-black">-10s</span>
+                    <SkipBack size={24} className="fill-white" />
+                    <span className="text-[8px] font-black uppercase">-10s</span>
                 </button>
                 
-                <button onClick={togglePlay} className="bg-white/10 p-5 rounded-full backdrop-blur-md border border-white/20 scale-125 active:scale-90 transition-transform">
+                <button onClick={togglePlay} className="bg-white/10 p-4 rounded-full backdrop-blur-md border border-white/20 active:scale-90 transition-transform">
                     {isBuffering ? (
-                        <Loader2 className="w-10 h-10 text-white animate-spin" />
+                        <Loader2 className="w-8 h-8 text-white animate-spin" />
                     ) : (
-                        isPlaying ? <Pause size={48} className="text-white fill-white" /> : <Play size={48} className="text-white fill-white ml-1.5" />
+                        isPlaying ? <Pause size={32} className="text-white fill-white" /> : <Play size={32} className="text-white fill-white ml-1" />
                     )}
                 </button>
 
                 <button onClick={(e) => skipTime(10, e)} className="p-2 text-white hover:scale-110 transition-transform flex flex-col items-center gap-1">
-                    <SkipForward size={32} className="fill-white" />
-                    <span className="text-[10px] font-black">+10s</span>
+                    <SkipForward size={24} className="fill-white" />
+                    <span className="text-[8px] font-black uppercase">+10s</span>
                 </button>
             </div>
 
             <div className="p-4 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col gap-2">
-                <div className="flex items-center justify-between text-white text-[11px] font-bold px-1">
+                <div className="flex items-center justify-between text-white text-[10px] font-bold px-1">
                     <div className="flex items-center gap-2">
                         <span>{formatTime(currentTime)} / {formatTime(duration)}</span>
-                        {/* Removed 'Live' dot and 'Landscape mode' text as requested */}
                     </div>
                     <div className="flex items-center gap-4">
                          <button onClick={(e) => { e.stopPropagation(); setIsMuted(!isMuted); }} className="hover:scale-110 transition-transform">
-                            {isMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
+                            {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
                         </button>
-                        <button onClick={handleFullScreen} className="hover:scale-110 transition-transform">
-                            <Maximize size={20} />
+                        <button onClick={handleFullScreenToggle} className="hover:scale-110 transition-transform">
+                            {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
                         </button>
                     </div>
                 </div>

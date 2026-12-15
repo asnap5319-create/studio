@@ -129,7 +129,6 @@ export default function ProfilePage() {
                     </div>
                 </div>
 
-                {/* strictly 16:9 Landscape Grid */}
                 <div className="grid grid-cols-2 gap-1 px-1">
                     {posts?.map((post) => (
                         <div key={post.id} className="aspect-video relative bg-secondary rounded-lg overflow-hidden cursor-pointer hover:opacity-80 transition-opacity" onClick={() => setSelectedPost(post)}>
@@ -161,7 +160,7 @@ export default function ProfilePage() {
                         <PostCard 
                             post={selectedPost} 
                             isFocused 
-                            onDelete={() => setSelectedPost(null)} // Close dialog when post is deleted
+                            onDelete={() => setSelectedPost(null)}
                         />
                     </>
                     )}
