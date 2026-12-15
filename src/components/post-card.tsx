@@ -31,11 +31,12 @@ import {
 interface PostCardProps {
   post: Post;
   isFocused?: boolean;
+  onDelete?: () => void; // Added callback for parent components (like Profile Dialog)
 }
 
 const ADMIN_EMAIL = "asnap5319@gmail.com";
 
-export function PostCard({ post, isFocused = false }: PostCardProps) {
+export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
   const { firestore } = useFirebase();
   const { user } = useUser();
   const { toast } = useToast();
@@ -134,10 +135,6 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
     } else if ((container as any).webkitRequestFullscreen) {
       (container as any).webkitRequestFullscreen();
     }
-
-    if (window.screen.orientation && (window.screen.orientation as any).lock) {
-      (window.screen.orientation as any).lock('landscape').catch(() => {});
-    }
   };
 
   const trackView = async () => {
@@ -157,7 +154,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
     
     const shouldLike = !isLiked;
     setIsLiking(true);
-    // Optimistic UI update
+    // Optimistic UI update for speed
     setLocalLikeCount(prev => shouldLike ? prev + 1 : Math.max(0, prev - 1));
 
     try {
@@ -200,6 +197,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
     try {
         await deleteDoc(doc(firestore, 'users', post.userId, 'posts', post.id));
         toast({ title: "Video Deleted! 🗑️", description: "Aapki video safaltapurvak hata di gayi hai." });
+        onDelete?.(); // Notify parent to close dialog/remove item
     } catch (err) {
         console.error("Delete Error:", err);
         toast({ variant: 'destructive', title: "Delete Failed", description: "Video delete karne me dikkat hui." });
@@ -237,7 +235,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
             <DropdownMenuTrigger asChild>
                 <button className="p-2 text-muted-foreground hover:text-white transition-colors"><MoreVertical size={20} /></button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="bg-secondary text-white border-white/5 rounded-2xl min-w-[180px] z-50 shadow-2xl">
+            <DropdownMenuContent align="end" className="bg-secondary text-white border-white/5 rounded-2xl min-w-[180px] z-[1001] shadow-2xl">
                 {(isOwnPost || isCurrentUserAdmin) && (
                     <DropdownMenuItem onClick={() => setIsDeleteDialogOpen(true)} className="text-destructive font-black p-3 rounded-xl cursor-pointer">
                         <Trash2 className="h-4 w-4 mr-2" /> Delete Video
@@ -281,7 +279,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
             "absolute inset-0 flex flex-col justify-between transition-opacity duration-300 bg-black/50 z-20",
             showControls || !isPlaying ? "opacity-100" : "opacity-0"
         )}>
-            {/* Top Bar: Title & System Icons */}
+            {/* Top Bar */}
             <div className="p-4 flex justify-between items-start bg-gradient-to-b from-black/80 to-transparent">
                 <div className="flex-1 pr-10">
                    <h3 className="text-sm font-bold text-white truncate max-w-[250px]">{post.caption}</h3>
@@ -294,7 +292,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
                 </div>
             </div>
 
-            {/* Center: Play/Pause and Skip Buttons */}
+            {/* Center */}
             <div className="flex items-center justify-center gap-10 md:gap-20">
                 <button onClick={(e) => skipTime(-10, e)} className="p-2 text-white hover:scale-110 transition-transform flex flex-col items-center gap-1">
                     <SkipBack size={32} className="fill-white" />
@@ -321,7 +319,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
                     <div className="flex items-center gap-2">
                         <span>{formatTime(currentTime)} / {formatTime(duration)}</span>
                         <div className="w-1.5 h-1.5 bg-red-600 rounded-full animate-pulse" />
-                        <span className="text-[9px] uppercase tracking-widest opacity-80">Live Landscape</span>
+                        <span className="text-[9px] uppercase tracking-widest opacity-80">Landscape Mode</span>
                     </div>
                     <div className="flex items-center gap-4">
                          <button onClick={(e) => { e.stopPropagation(); setIsMuted(!isMuted); }} className="hover:scale-110 transition-transform">
@@ -333,7 +331,6 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
                     </div>
                 </div>
                 
-                {/* Red YouTube Seek Bar */}
                 <div className="relative h-4 flex items-center group/seek">
                     <input 
                         type="range" 
@@ -370,7 +367,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
                             <span className="text-xs font-black text-white">{post.commentCount}</span>
                         </button>
                     </SheetTrigger>
-                    <SheetContent side="bottom" className="h-[75vh] p-0 rounded-t-[3rem] bg-background border-none z-[100]">
+                    <SheetContent side="bottom" className="h-[75vh] p-0 rounded-t-[3rem] bg-background border-none z-[1100]">
                         <SheetHeader className="sr-only"><SheetTitle>Comments</SheetTitle></SheetHeader>
                         <CommentSection postId={post.id} postOwnerId={post.userId} />
                     </SheetContent>
@@ -401,7 +398,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
       </div>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent className="bg-secondary border-white/5 rounded-[2.5rem] p-8">
+        <AlertDialogContent className="bg-secondary border-white/5 rounded-[2.5rem] p-8 z-[1200]">
             <AlertDialogHeader>
                 <AlertDialogTitle className="text-center text-xl font-black uppercase tracking-tighter text-white">Delete Video?</AlertDialogTitle>
             </AlertDialogHeader>
