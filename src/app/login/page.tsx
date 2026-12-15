@@ -10,7 +10,7 @@ import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup } from 
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { useFirebase, useUser } from "@/firebase";
 import { useToast } from "@/hooks/use-toast";
-import { Loader2 } from "lucide-react";
+import { Loader2, ArrowLeft } from "lucide-react";
 import { Logo } from "@/components/pwa-install-prompt";
 
 function LoginForm() {
@@ -31,13 +31,12 @@ function LoginForm() {
   useEffect(() => {
     if (!isUserLoading) {
       if (user) {
-        // If already logged in, go to home
         router.replace('/');
       } else if (!showAuth) {
-        // If not forcing auth and not logged in, go to home (Guest Mode)
+        // If the URL doesn't specifically ask for auth, don't show login
         router.replace('/');
       } else {
-        // If specifically coming to login, stay here
+        // Show the login page only if specifically requested
         setIsRedirecting(false);
       }
     }
@@ -99,14 +98,26 @@ function LoginForm() {
 
   if (isUserLoading || isRedirecting) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center bg-background text-foreground">
+      <div className="flex min-h-screen flex-col items-center justify-center bg-black">
         <Loader2 className="animate-spin h-12 w-12 text-primary" />
+        <p className="mt-4 text-[10px] font-black uppercase tracking-[0.3em] text-primary/50 animate-pulse not-italic">Synchronizing...</p>
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-background p-4 relative">
+      {/* Back to Home Button */}
+      <button 
+        onClick={() => router.push('/')}
+        className="absolute top-10 left-6 flex items-center gap-2 text-muted-foreground hover:text-white transition-colors group"
+      >
+        <div className="p-2 bg-white/5 rounded-full group-hover:bg-white/10">
+          <ArrowLeft size={20} />
+        </div>
+        <span className="text-[10px] font-black uppercase tracking-widest not-italic">Watch Reels</span>
+      </button>
+
       <div className="w-full max-sm:max-w-sm space-y-12 text-center py-8">
         <div className="space-y-4 flex flex-col items-center">
             <div className="w-24 h-24 rounded-[2.5rem] shadow-2xl overflow-hidden mb-4">
@@ -114,7 +125,7 @@ function LoginForm() {
             </div>
             <div className="space-y-1">
                 <h1 className="text-4xl font-black tracking-tighter uppercase not-italic">A.snap</h1>
-                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em]">Premium Video Sharing</p>
+                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em] not-italic">Premium Video Sharing</p>
             </div>
         </div>
 
@@ -123,7 +134,7 @@ function LoginForm() {
                 <Input 
                   type="email" 
                   placeholder="Email Address" 
-                  className="h-14 text-base bg-secondary/40 border-white/5 rounded-2xl text-foreground focus:ring-primary px-6" 
+                  className="h-14 text-base bg-secondary/40 border-white/5 rounded-2xl text-foreground focus:ring-primary px-6 not-italic" 
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -133,21 +144,21 @@ function LoginForm() {
                   <Input 
                     type="password" 
                     placeholder="Password" 
-                    className="h-14 text-base bg-secondary/40 border-white/5 rounded-2xl text-foreground focus:ring-primary px-6" 
+                    className="h-14 text-base bg-secondary/40 border-white/5 rounded-2xl text-foreground focus:ring-primary px-6 not-italic" 
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     required
                     disabled={isLoggingIn || isGoogleLoading}
                   />
                   <div className="text-right px-2">
-                    <Link href="/forgot-password" className="text-[10px] font-black uppercase text-muted-foreground hover:text-primary transition-colors">
+                    <Link href="/forgot-password" className="text-[10px] font-black uppercase text-muted-foreground hover:text-primary transition-colors not-italic">
                       Forgot Password?
                     </Link>
                   </div>
                 </div>
             </div>
 
-            <Button type="submit" className="w-full h-16 text-lg font-black uppercase rounded-full bg-primary text-white shadow-lg active:scale-95 transition-all" disabled={isLoggingIn || isGoogleLoading}>
+            <Button type="submit" className="w-full h-16 text-lg font-black uppercase rounded-full bg-primary text-white shadow-lg active:scale-95 transition-all not-italic" disabled={isLoggingIn || isGoogleLoading}>
               {isLoggingIn ? <Loader2 className="animate-spin" /> : "Login"}
             </Button>
         </form>
@@ -158,20 +169,20 @@ function LoginForm() {
                 <span className="w-full border-t border-white/5"></span>
               </div>
               <div className="relative flex justify-center text-[10px] uppercase">
-                <span className="bg-background px-4 text-muted-foreground font-bold tracking-[0.3em]">New to A.snap?</span>
+                <span className="bg-background px-4 text-muted-foreground font-bold tracking-[0.3em] not-italic">New to A.snap?</span>
               </div>
             </div>
 
             <div className="flex flex-col gap-4">
                 <Link href="/signup">
-                   <button className="w-full border-2 border-primary h-16 rounded-full text-primary font-black uppercase text-lg shadow-lg active:scale-95 transition-all bg-primary/5">
+                   <button className="w-full border-2 border-primary h-16 rounded-full text-primary font-black uppercase text-lg shadow-lg active:scale-95 transition-all bg-primary/5 not-italic">
                       Create Account
                    </button>
                 </Link>
 
                 <Button 
                     variant="outline" 
-                    className="w-full h-16 text-base font-bold rounded-full border-white/10 bg-secondary/20 hover:bg-secondary/40 transition-all flex items-center justify-center gap-3"
+                    className="w-full h-16 text-base font-bold rounded-full border-white/10 bg-secondary/20 hover:bg-secondary/40 transition-all flex items-center justify-center gap-3 not-italic"
                     onClick={handleGoogleLogin}
                     disabled={isGoogleLoading || isLoggingIn}
                 >
@@ -196,7 +207,7 @@ function LoginForm() {
 
 export default function LoginPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-background flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>}>
+    <Suspense fallback={<div className="min-h-screen bg-black flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>}>
       <LoginForm />
     </Suspense>
   );

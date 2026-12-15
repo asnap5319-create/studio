@@ -1,9 +1,10 @@
+
 'use client';
 
 import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
 import { collectionGroup, query, orderBy, limit } from 'firebase/firestore';
 import { PostCard } from '@/components/post-card';
-import { Loader2, Clapperboard, Sparkles } from 'lucide-react';
+import { Loader2, Clapperboard, Sparkles, LogIn } from 'lucide-react';
 import type { Post } from '@/models/post';
 import { BottomNav } from '@/components/bottom-nav';
 import { Suspense, useState, useEffect, useRef } from 'react';
@@ -60,21 +61,22 @@ function HomeContent() {
 
   return (
     <div className="h-screen w-full bg-black overflow-hidden relative">
-      {/* Dynamic Header with Login Option */}
-      <div className="absolute top-0 left-0 right-0 z-50 p-6 pt-10 flex justify-between items-center pointer-events-none">
-          <div className="w-12 h-1" /> {/* Spacer */}
-          
-          <div className="flex items-center gap-2 bg-black/20 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10 pointer-events-auto">
-             <Sparkles size={12} className="text-primary fill-primary" />
-             <span className="text-[10px] font-black uppercase tracking-[0.3em] text-white not-italic">Following</span>
-             <div className="w-1 h-1 bg-white/30 rounded-full mx-1" />
-             <span className="text-[10px] font-black uppercase tracking-[0.3em] text-primary not-italic">For You</span>
+      {/* Premium Header Overlay */}
+      <div className="absolute top-0 left-0 right-0 z-50 px-6 pt-12 pb-10 flex justify-between items-center pointer-events-none bg-gradient-to-b from-black/60 to-transparent">
+          <div className="flex items-center gap-4 bg-black/30 backdrop-blur-xl px-5 py-2 rounded-full border border-white/10 pointer-events-auto shadow-2xl">
+             <div className="flex items-center gap-2">
+                <Sparkles size={12} className="text-primary fill-primary" />
+                <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white/60 hover:text-white transition-colors cursor-pointer not-italic">Following</span>
+             </div>
+             <div className="w-[1px] h-3 bg-white/20 mx-1" />
+             <span className="text-[10px] font-black uppercase tracking-[0.2em] text-primary cursor-pointer not-italic">For You</span>
           </div>
 
           <div className="pointer-events-auto">
               {!user && (
                 <Link href="/login?auth=true">
-                  <button className="bg-primary hover:bg-primary/90 text-white px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest shadow-lg shadow-primary/20 active:scale-95 transition-all not-italic">
+                  <button className="bg-primary hover:bg-primary/90 text-white pl-4 pr-5 h-10 rounded-full text-[10px] font-black uppercase tracking-widest shadow-xl shadow-primary/20 active:scale-95 transition-all flex items-center gap-2 not-italic">
+                    <LogIn size={14} />
                     Login
                   </button>
                 </Link>
