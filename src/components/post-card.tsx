@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef, useEffect, useMemo } from 'react';
@@ -9,7 +8,11 @@ import { doc, updateDoc, increment, writeBatch, serverTimestamp, collection, del
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { Heart, MessageCircle, BadgeCheck, Loader2, MoreVertical, Trash2, Maximize, Play, Pause, Share2 } from 'lucide-react';
+import { 
+  Heart, MessageCircle, BadgeCheck, Loader2, MoreVertical, 
+  Trash2, Maximize, Play, Pause, Share2, Volume2, VolumeX,
+  RotateCcw, RotateCw
+} from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -47,6 +50,10 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isLiking, setIsLiking] = useState(false);
   const [localLikeCount, setLocalLikeCount] = useState(post.likeCount || 0);
+  const [isMuted, setIsMuted] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [showControls, setShowControls] = useState(true);
 
   const isVideo = useMemo(() => {
     if (post.mediaType === 'video') return true;
@@ -64,6 +71,22 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
 
   useEffect(() => { setLocalLikeCount(post.likeCount || 0); }, [post.likeCount]);
 
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const handleTimeUpdate = () => setCurrentTime(video.currentTime);
+    const handleDurationChange = () => setDuration(video.duration);
+    
+    video.addEventListener('timeupdate', handleTimeUpdate);
+    video.addEventListener('durationchange', handleDurationChange);
+    
+    return () => {
+      video.removeEventListener('timeupdate', handleTimeUpdate);
+      video.removeEventListener('durationchange', handleDurationChange);
+    };
+  }, []);
+
   const togglePlay = (e?: React.MouseEvent) => {
     e?.stopPropagation();
     if (!isVideo || !videoRef.current) return;
@@ -76,6 +99,27 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
       setIsPlaying(true);
       trackView();
     }
+  };
+
+  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const time = Number(e.target.value);
+    if (videoRef.current) {
+      videoRef.current.currentTime = time;
+      setCurrentTime(time);
+    }
+  };
+
+  const skipTime = (amount: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (videoRef.current) {
+      videoRef.current.currentTime += amount;
+    }
+  };
+
+  const formatTime = (time: number) => {
+    const mins = Math.floor(time / 60);
+    const secs = Math.floor(time % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
   const handleFullScreen = (e: React.MouseEvent) => {
@@ -183,10 +227,10 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
         </DropdownMenu>
       </div>
 
-      {/* Video Container (Strict 16:9 Landscape Only) */}
+      {/* Video Container (Strict 16:9 Landscape) */}
       <div 
         ref={containerRef}
-        onClick={togglePlay}
+        onClick={() => setShowControls(!showControls)}
         className={cn(
           "relative w-full aspect-video bg-black overflow-hidden group cursor-pointer border-y border-white/5 shadow-2xl",
           isFocused && "rounded-2xl"
@@ -198,48 +242,73 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
               src={post.mediaUrl} 
               className="w-full h-full object-contain" 
               playsInline preload="metadata"
+              muted={isMuted}
               onWaiting={() => setIsBuffering(true)} 
               onPlaying={() => { setIsBuffering(false); setIsPlaying(true); }}
               onPause={() => setIsPlaying(false)}
               controls={false}
+              loop
             />
         ) : (
             <img src={post.mediaUrl} alt="" className="w-full h-full object-contain" />
         )}
         
-        {/* Play/Pause Overlay */}
+        {/* YouTube Style Overlay Controls */}
         <div className={cn(
-            "absolute inset-0 flex items-center justify-center transition-opacity duration-300",
-            isPlaying && !isBuffering ? "opacity-0 pointer-events-none" : "opacity-100 bg-black/20"
+            "absolute inset-0 flex flex-col justify-between transition-opacity duration-300 bg-black/40",
+            showControls || !isPlaying ? "opacity-100" : "opacity-0"
         )}>
-            {isBuffering ? (
-                <Loader2 className="w-12 h-12 text-primary animate-spin" />
-            ) : (
-                <div className="bg-primary/90 p-5 rounded-full shadow-2xl scale-110 active:scale-90 transition-transform">
-                    {isPlaying ? <Pause size={32} className="text-white fill-white" /> : <Play size={32} className="text-white fill-white ml-1" />}
+            {/* Top Bar */}
+            <div className="p-4 flex justify-between items-center">
+                <div className="text-[10px] font-black uppercase text-white tracking-widest bg-black/40 px-3 py-1 rounded-full border border-white/10">
+                   {formatTime(currentTime)} / {formatTime(duration)}
                 </div>
-            )}
-        </div>
-
-        {/* Full Screen Button */}
-        {isVideo && (
-            <button 
-                onClick={handleFullScreen}
-                className="absolute top-4 right-4 p-2.5 bg-black/40 backdrop-blur-md rounded-xl text-white border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity active:scale-90"
-            >
-                <Maximize size={18} />
-            </button>
-        )}
-
-        {/* Custom Progress Bar */}
-        {isVideo && isPlaying && (
-            <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/10">
-                <div 
-                  className="h-full bg-primary transition-all duration-300" 
-                  style={{ width: `${(videoRef.current?.currentTime || 0) / (videoRef.current?.duration || 1) * 100}%` }} 
-                />
+                <div className="flex items-center gap-2">
+                    <button onClick={(e) => { e.stopPropagation(); setIsMuted(!isMuted); }} className="p-2 bg-black/40 rounded-full text-white border border-white/10">
+                        {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+                    </button>
+                    <button onClick={handleFullScreen} className="p-2 bg-black/40 rounded-full text-white border border-white/10">
+                        <Maximize size={16} />
+                    </button>
+                </div>
             </div>
-        )}
+
+            {/* Center: Play/Pause and Skip */}
+            <div className="flex items-center justify-center gap-12">
+                <button onClick={(e) => skipTime(-10, e)} className="p-3 bg-white/10 rounded-full text-white hover:bg-white/20 transition-all active:scale-90">
+                    <RotateCcw size={28} />
+                    <span className="absolute mt-8 text-[8px] font-black">-10s</span>
+                </button>
+                
+                <button onClick={togglePlay} className="bg-primary p-6 rounded-full shadow-2xl scale-110 active:scale-90 transition-transform">
+                    {isBuffering ? (
+                        <Loader2 className="w-10 h-10 text-white animate-spin" />
+                    ) : (
+                        isPlaying ? <Pause size={40} className="text-white fill-white" /> : <Play size={40} className="text-white fill-white ml-1.5" />
+                    )}
+                </button>
+
+                <button onClick={(e) => skipTime(10, e)} className="p-3 bg-white/10 rounded-full text-white hover:bg-white/20 transition-all active:scale-90">
+                    <RotateCw size={28} />
+                    <span className="absolute mt-8 text-[8px] font-black">+10s</span>
+                </button>
+            </div>
+
+            {/* Bottom: Pro Seek Bar */}
+            <div className="p-4 bg-gradient-to-t from-black/80 to-transparent">
+                <div className="flex flex-col gap-2">
+                    <input 
+                        type="range" 
+                        min="0" 
+                        max={duration || 0} 
+                        value={currentTime} 
+                        onChange={handleSeek}
+                        onClick={(e) => e.stopPropagation()}
+                        className="w-full h-1.5 bg-white/20 rounded-lg appearance-none cursor-pointer accent-primary hover:h-2 transition-all"
+                    />
+                </div>
+            </div>
+        </div>
       </div>
 
       {/* Actions & Stats */}

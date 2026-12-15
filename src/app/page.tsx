@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
@@ -21,14 +20,14 @@ function HomeContent() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const hasInitialized = useRef(false);
 
-  // Feed Query
+  // Feed Query: Professional 16:9 videos
   const feedQuery = useMemoFirebase(() => 
     firestore ? query(collectionGroup(firestore, 'posts'), orderBy('createdAt', 'desc'), limit(50)) : null, 
     [firestore]
   );
   const { data: rawPosts, isLoading } = useCollection<Post>(feedQuery);
 
-  // Search Query
+  // Search Query: Global ID Search
   const usersQuery = useMemoFirebase(() => {
     if (!firestore || searchQuery.length < 1) return null;
     const lowerQuery = searchQuery.toLowerCase().trim();
@@ -66,14 +65,15 @@ function HomeContent() {
 
   return (
     <div className="min-h-screen bg-background text-foreground pb-24 not-italic">
-      {/* Searchable Header */}
+      {/* Global Header with ID Search */}
       <header className="sticky top-0 z-50 bg-background/95 backdrop-blur-xl border-b border-white/5 px-4 py-3 space-y-3">
           <div className="flex justify-between items-center h-10">
               <div className="flex items-center gap-2">
                  <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center font-black text-white">A</div>
-                 <h1 className="text-lg font-black tracking-tighter uppercase hidden sm:block">A.snap Feed</h1>
+                 <h1 className="text-lg font-black tracking-tighter uppercase hidden sm:block">A.snap Video</h1>
               </div>
 
+              {/* ID Search Bar */}
               <div className="flex-1 max-w-xs mx-4 relative">
                   <div className="relative">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
@@ -88,7 +88,7 @@ function HomeContent() {
                   
                   {/* Search Results Dropdown */}
                   {isSearchOpen && searchQuery.length > 0 && (
-                      <div className="absolute top-full left-0 right-0 mt-2 bg-secondary border border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2">
+                      <div className="absolute top-full left-0 right-0 mt-2 bg-secondary border border-white/10 rounded-2xl shadow-2xl overflow-hidden animate-in fade-in slide-in-from-top-2 z-[60]">
                           {searchResults && searchResults.length > 0 ? (
                               <div className="divide-y divide-white/5">
                                   {searchResults.map(u => (
@@ -111,7 +111,7 @@ function HomeContent() {
                               </div>
                           ) : (
                               <div className="p-4 text-center">
-                                  <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">No ID Found</p>
+                                  <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">ID Not Found</p>
                               </div>
                           )}
                           <button 
@@ -134,7 +134,8 @@ function HomeContent() {
           </div>
       </header>
 
-      <main className="max-w-2xl mx-auto py-2">
+      {/* Main Feed: 16:9 Landscape Grid */}
+      <main className="max-w-3xl mx-auto py-2">
         {displayPosts.length > 0 ? (
           displayPosts.map((post) => (
             <PostCard key={post.id} post={post} />
@@ -147,7 +148,7 @@ function HomeContent() {
             <div className="space-y-4">
                 <h3 className="text-xl font-black uppercase text-white/40 tracking-tight">Feed is Empty</h3>
                 <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest max-w-[200px] mx-auto leading-relaxed">
-                    अभिषेक भाई, पहली वीडियो अपलोड करो और जलवा दिखाओ! 🎬
+                    अभिषेक भाई, पहली Landscape वीडियो डालो और धमाका करो! 🎬
                 </p>
                 <Link href="/create">
                   <button className="bg-primary text-white px-8 h-12 rounded-2xl font-black uppercase text-xs shadow-lg active:scale-95 transition-all">
