@@ -11,7 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { 
   Heart, MessageCircle, BadgeCheck, Loader2, MoreVertical, 
   Trash2, Maximize, Play, Pause, Share2, Volume2, VolumeX,
-  SkipBack, SkipForward, Settings, Cast, Captions
+  SkipBack, SkipForward
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -31,7 +31,7 @@ import {
 interface PostCardProps {
   post: Post;
   isFocused?: boolean;
-  onDelete?: () => void; // Added callback for parent components (like Profile Dialog)
+  onDelete?: () => void;
 }
 
 const ADMIN_EMAIL = "asnap5319@gmail.com";
@@ -154,7 +154,6 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
     
     const shouldLike = !isLiked;
     setIsLiking(true);
-    // Optimistic UI update for speed
     setLocalLikeCount(prev => shouldLike ? prev + 1 : Math.max(0, prev - 1));
 
     try {
@@ -184,7 +183,6 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
       await batch.commit(); 
     } catch (e) { 
         console.error("Like Error:", e);
-        // Rollback on error
         setLocalLikeCount(prev => shouldLike ? Math.max(0, prev - 1) : prev + 1); 
     } finally { 
         setIsLiking(false); 
@@ -197,7 +195,7 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
     try {
         await deleteDoc(doc(firestore, 'users', post.userId, 'posts', post.id));
         toast({ title: "Video Deleted! 🗑️", description: "Aapki video safaltapurvak hata di gayi hai." });
-        onDelete?.(); // Notify parent to close dialog/remove item
+        onDelete?.();
     } catch (err) {
         console.error("Delete Error:", err);
         toast({ variant: 'destructive', title: "Delete Failed", description: "Video delete karne me dikkat hui." });
@@ -214,7 +212,6 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
       "w-full bg-background border-b border-white/5 pb-6 select-none not-italic animate-in fade-in duration-500",
       isFocused ? "max-w-4xl mx-auto" : "mb-2"
     )}>
-      {/* Header: User Info */}
       <div className="flex items-center justify-between p-4">
         {author && (
             <Link href={`/profile/${author.id}`} className="flex items-center gap-3">
@@ -248,7 +245,6 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
         </DropdownMenu>
       </div>
 
-      {/* Video Container (Strict 16:9 Landscape) */}
       <div 
         ref={containerRef}
         className={cn(
@@ -274,25 +270,18 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
             <img src={post.mediaUrl} alt="" className="w-full h-full object-contain" />
         )}
         
-        {/* YouTube Style Overlay Controls */}
         <div className={cn(
             "absolute inset-0 flex flex-col justify-between transition-opacity duration-300 bg-black/50 z-20",
             showControls || !isPlaying ? "opacity-100" : "opacity-0"
         )}>
-            {/* Top Bar */}
             <div className="p-4 flex justify-between items-start bg-gradient-to-b from-black/80 to-transparent">
                 <div className="flex-1 pr-10">
                    <h3 className="text-sm font-bold text-white truncate max-w-[250px]">{post.caption}</h3>
                    <p className="text-[10px] text-white/60 font-medium">@{author?.username}</p>
                 </div>
-                <div className="flex items-center gap-4">
-                    <Cast size={20} className="text-white opacity-80" />
-                    <Captions size={20} className="text-white opacity-80" />
-                    <Settings size={20} className="text-white opacity-80" />
-                </div>
+                {/* Removed top right icons (Cast, Captions, Settings) as requested */}
             </div>
 
-            {/* Center */}
             <div className="flex items-center justify-center gap-10 md:gap-20">
                 <button onClick={(e) => skipTime(-10, e)} className="p-2 text-white hover:scale-110 transition-transform flex flex-col items-center gap-1">
                     <SkipBack size={32} className="fill-white" />
@@ -313,13 +302,11 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
                 </button>
             </div>
 
-            {/* Bottom: Pro Seek Bar & Time */}
             <div className="p-4 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col gap-2">
                 <div className="flex items-center justify-between text-white text-[11px] font-bold px-1">
                     <div className="flex items-center gap-2">
                         <span>{formatTime(currentTime)} / {formatTime(duration)}</span>
-                        <div className="w-1.5 h-1.5 bg-red-600 rounded-full animate-pulse" />
-                        <span className="text-[9px] uppercase tracking-widest opacity-80">Landscape Mode</span>
+                        {/* Removed 'Live' dot and 'Landscape mode' text as requested */}
                     </div>
                     <div className="flex items-center gap-4">
                          <button onClick={(e) => { e.stopPropagation(); setIsMuted(!isMuted); }} className="hover:scale-110 transition-transform">
@@ -347,7 +334,6 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
         </div>
       </div>
 
-      {/* Actions & Stats */}
       <div className={cn("px-4 py-4 space-y-4", isFocused && "bg-secondary/10 rounded-b-2xl")}>
         <div className="flex items-center justify-between">
             <div className="flex items-center gap-6">
