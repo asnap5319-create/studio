@@ -1,20 +1,21 @@
 'use client';
 
-import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
+import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
 import { collectionGroup, query, orderBy, limit } from 'firebase/firestore';
 import { PostCard } from '@/components/post-card';
-import { Loader2, Clapperboard } from 'lucide-react';
+import { Loader2, Clapperboard, Sparkles } from 'lucide-react';
 import type { Post } from '@/models/post';
 import { BottomNav } from '@/components/bottom-nav';
 import { useMemo } from 'react';
+import Link from 'next/link';
 
 /**
  * Reels Feed Page
  * Displays a full-screen vertical scroll of short videos.
- * Ads have been removed as requested.
  */
 export default function ReelsPage() {
   const { firestore } = useFirebase();
+  const { user } = useUser();
 
   const reelsQuery = useMemoFirebase(() => 
     firestore ? query(collectionGroup(firestore, 'posts'), orderBy('createdAt', 'desc'), limit(60)) : null, 
@@ -50,6 +51,24 @@ export default function ReelsPage() {
 
   return (
     <div className="h-screen w-full bg-black overflow-hidden relative">
+      {/* Header Overlay */}
+      <div className="absolute top-0 left-0 right-0 z-50 p-6 pt-10 flex justify-between items-center pointer-events-none">
+          <div className="w-12 h-1" />
+          <div className="flex items-center gap-2 bg-black/20 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/10">
+             <Sparkles size={12} className="text-primary fill-primary" />
+             <span className="text-[10px] font-black uppercase tracking-[0.3em] text-white not-italic">Reels</span>
+          </div>
+          <div className="pointer-events-auto">
+              {!user && (
+                <Link href="/login?auth=true">
+                  <button className="bg-primary text-white px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest shadow-lg active:scale-95 transition-all not-italic">
+                    Login
+                  </button>
+                </Link>
+              )}
+          </div>
+      </div>
+
       <div className="h-full w-full snap-y snap-mandatory overflow-y-scroll scrollbar-hide">
         {shuffledPosts.length > 0 ? (
           shuffledPosts.map((post) => (
