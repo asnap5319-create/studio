@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, ChangeEvent, Suspense } from 'react';
@@ -8,24 +7,13 @@ import { addDoc, collection, serverTimestamp, doc, Timestamp } from 'firebase/fi
 import { useToast } from '@/hooks/use-toast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Slider } from '@/components/ui/slider';
 import { Progress } from '@/components/ui/progress';
 import { 
-  UploadCloud, Loader2, Type, Palette, 
-  ChevronLeft, Volume2, VolumeX
+  UploadCloud, Loader2, ChevronLeft, Volume2, VolumeX
 } from 'lucide-react';
 import Image from 'next/image';
-import { cn } from '@/lib/utils';
 import type { UserProfile } from '@/models/user';
-
-const COLORS = [
-    { name: 'White', value: '#ffffff' },
-    { name: 'Primary', value: 'hsl(var(--primary))' },
-    { name: 'Yellow', value: '#fbbf24' },
-    { name: 'Cyan', value: '#22d3ee' },
-    { name: 'Green', value: '#4ade80' },
-    { name: 'Orange', value: '#f97316' }
-];
+import { BottomNav } from '@/components/bottom-nav';
 
 function CreatePostContent() {
   const { firestore } = useFirebase();
@@ -39,12 +27,6 @@ function CreatePostContent() {
   const [caption, setCaption] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
-
-  const [overlayText, setOverlayText] = useState('');
-  const [overlayColor, setOverlayColor] = useState('#ffffff');
-  const [overlayY, setOverlayY] = useState(50);
-  const [overlayX, setOverlayX] = useState(50);
-  const [showTextSettings, setShowTextSettings] = useState(false);
   const [isPreviewMuted, setIsPreviewMuted] = useState(false);
 
   const { data: userProfile } = useDoc<UserProfile>(useMemoFirebase(() => 
@@ -65,7 +47,7 @@ function CreatePostContent() {
 
   const handlePost = async () => {
     if (!user || !mediaFile || !firestore) {
-        if (!user) toast({ variant: 'destructive', title: 'Login Required', description: 'Please login to post reels.' });
+        if (!user) toast({ variant: 'destructive', title: 'Login Required' });
         return;
     }
 
@@ -78,30 +60,25 @@ function CreatePostContent() {
         formData.append('upload_preset', "video_upload");
         
         const resourceType = mediaFile.type.startsWith('video') ? 'video' : 'image';
-        
-        // Using a reliable public cloud name for testing if dipz5jsls fails, 
-        // but keeping yours as primary.
         const response = await fetch(`https://api.cloudinary.com/v1_1/dipz5jsls/${resourceType}/upload`, {
             method: 'POST',
             body: formData
         });
 
         const data = await response.json();
-        if (!response.ok) throw new Error(data.error?.message || 'Cloudinary upload failed.');
+        if (!response.ok) throw new Error(data.error?.message || 'Upload failed.');
 
         setUploadProgress(60);
 
-        const mediaUrl = data.secure_url;
         const collectionRef = collection(firestore, 'users', user.uid, 'posts');
-
         const expiryDate = new Date();
-        expiryDate.setFullYear(expiryDate.getFullYear() + 10);
+        expiryDate.setFullYear(expiryDate.getFullYear() + 20);
 
         await addDoc(collectionRef, {
             userId: user.uid,
             username: userProfile?.username || 'user',
             profileImageUrl: userProfile?.profileImageUrl || '',
-            mediaUrl,
+            mediaUrl: data.secure_url,
             mediaType: resourceType,
             caption: caption.trim() || 'No caption',
             hashtags: caption.match(/#\w+/g) || [],
@@ -109,117 +86,86 @@ function CreatePostContent() {
             expiresAt: Timestamp.fromDate(expiryDate),
             likeCount: 0,
             commentCount: 0,
-            viewCount: 0,
-            adImpressions: 0,
-            estimatedEarnings: 0,
-            overlayText: overlayText.trim() || null,
-            overlayColor,
-            overlayPosition: overlayY,
-            overlayX
+            viewCount: 0
         });
 
         setUploadProgress(100);
-        toast({ title: "Reel Live! 🎬", description: "Your reel is now visible to everyone." });
+        toast({ title: "Video Published! 🎬" });
         router.push('/');
-
     } catch (e: any) {
-        console.error("Upload Error:", e);
-        toast({ variant: 'destructive', title: 'Upload Failed ❌', description: e.message || "Please check your internet connection." });
+        toast({ variant: 'destructive', title: 'Upload Failed ❌', description: e.message });
     } finally {
         setIsUploading(false);
     }
   };
 
-  if (isUserLoading) return <div className="flex h-screen items-center justify-center bg-black"><Loader2 className="animate-spin text-primary h-10 w-10" /></div>
+  if (isUserLoading) return <div className="flex h-screen items-center justify-center bg-background"><Loader2 className="animate-spin text-primary h-10 w-10" /></div>
 
   return (
-    <div className="flex h-screen flex-col bg-black text-white overflow-hidden select-none">
-      <div className="relative flex-1 bg-black overflow-hidden flex items-center justify-center">
+    <div className="min-h-screen bg-background text-white pb-32 select-none not-italic">
+      <header className="p-4 flex items-center gap-4 sticky top-0 bg-background/80 backdrop-blur-md z-50 border-b border-white/5">
+        <button onClick={() => router.back()} className="p-2 hover:bg-secondary rounded-full"><ChevronLeft /></button>
+        <h1 className="text-xl font-black uppercase tracking-tighter">New Post</h1>
+      </header>
+
+      <main className="p-4 max-w-2xl mx-auto space-y-6">
         {mediaPreview ? (
-            <div className="relative w-full h-full">
-                {mediaType === 'video' ? (
-                    <video src={mediaPreview} className="w-full h-full object-cover" autoPlay loop muted={isPreviewMuted} playsInline />
-                ) : (
-                    <Image src={mediaPreview} alt="Preview" fill className="object-cover" />
-                )}
-
-                {overlayText && (
-                    <div 
-                        className="absolute px-4 text-center pointer-events-none z-20"
-                        style={{ top: `${overlayY}%`, left: `${overlayX}%`, transform: 'translate(-50%, -50%)', color: overlayColor, textShadow: '0 2px 10px rgba(0,0,0,0.8)' }}
-                    >
-                        <p className="text-2xl md:text-3xl font-black not-italic uppercase tracking-tighter leading-tight drop-shadow-2xl">{overlayText}</p>
-                    </div>
-                )}
-
-                <button onClick={() => mediaFile ? setMediaFile(null) : router.back()} className="absolute top-10 left-6 z-50 p-3 bg-black/40 backdrop-blur-md rounded-full border border-white/10 flex items-center gap-2">
-                  <ChevronLeft className="h-6 w-6" />
-                </button>
-
-                <div className="absolute top-10 right-6 flex flex-col gap-4 z-50">
-                    <button onClick={() => setShowTextSettings(!showTextSettings)} className={cn("p-3 rounded-full bg-black/30 backdrop-blur-md border border-white/10", showTextSettings && "bg-white text-black")}><Type className="h-6 w-6" /></button>
-                    <button onClick={() => setIsPreviewMuted(!isPreviewMuted)} className="p-3 rounded-full bg-black/30 backdrop-blur-md border border-white/10">{isPreviewMuted ? <VolumeX className="h-6 w-6" /> : <Volume2 className="h-6 w-6" />}</button>
-                </div>
-
-                <div className="absolute bottom-0 left-0 right-0 p-6 pb-32 bg-gradient-to-t from-black/90 via-black/40 to-transparent pointer-events-none">
-                    <div className="pointer-events-auto">
-                        <Input value={caption} onChange={(e) => setCaption(e.target.value)} placeholder="Write a reel caption..." className="bg-transparent border-none text-white placeholder:text-white/60 p-0 h-12 text-lg font-medium focus-visible:ring-0 not-italic" disabled={isUploading} />
-                    </div>
-                </div>
-
-                <div className="absolute bottom-8 left-0 right-0 px-6 flex items-center justify-end z-50 pointer-events-auto">
-                    <button onClick={handlePost} disabled={isUploading} className="bg-primary hover:bg-primary/90 text-white px-10 h-14 rounded-full flex items-center gap-3 shadow-2xl active:scale-95 transition-all font-black uppercase tracking-widest text-sm not-italic">
-                        {isUploading ? <Loader2 className="animate-spin h-5 w-5" /> : <span>Share Reel</span>}
+            <div className="space-y-6 animate-in fade-in duration-500">
+                <div className="relative w-full aspect-video bg-black rounded-3xl overflow-hidden border border-white/10 shadow-2xl">
+                    {mediaType === 'video' ? (
+                        <video src={mediaPreview} className="w-full h-full object-contain" autoPlay loop muted={isPreviewMuted} playsInline />
+                    ) : (
+                        <Image src={mediaPreview} alt="Preview" fill className="object-contain" />
+                    )}
+                    <button onClick={() => setIsPreviewMuted(!isPreviewMuted)} className="absolute bottom-4 right-4 p-3 bg-black/40 backdrop-blur-md rounded-full border border-white/10">
+                        {isPreviewMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
                     </button>
+                    <button onClick={() => setMediaFile(null)} className="absolute top-4 left-4 px-4 py-2 bg-black/40 backdrop-blur-md rounded-full border border-white/10 text-[10px] font-black uppercase">Change File</button>
+                </div>
+
+                <div className="space-y-4 bg-secondary/20 p-6 rounded-[2rem] border border-white/5">
+                    <div className="space-y-2">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground ml-1">Video Caption</label>
+                        <Input 
+                            value={caption} 
+                            onChange={(e) => setCaption(e.target.value)} 
+                            placeholder="Describe your video..." 
+                            className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary" 
+                            disabled={isUploading} 
+                        />
+                    </div>
+
+                    <Button 
+                        onClick={handlePost} 
+                        disabled={isUploading} 
+                        className="w-full h-16 bg-primary hover:bg-primary/90 text-white font-black uppercase rounded-2xl shadow-xl shadow-primary/20 flex items-center justify-center gap-3 transition-all active:scale-95"
+                    >
+                        {isUploading ? <><Loader2 className="animate-spin h-6 w-6" /> Publishing...</> : "Publish Video"}
+                    </Button>
                 </div>
             </div>
         ) : (
-            <label className="flex flex-col items-center justify-center w-full h-full cursor-pointer group bg-gradient-to-br from-neutral-900 to-black">
-                <div className="text-center">
-                    <div className="w-24 h-24 bg-primary/20 rounded-[2rem] flex items-center justify-center mb-6 mx-auto border border-primary/30">
-                        <UploadCloud className="w-12 h-12 text-primary animate-pulse" />
+            <label className="flex flex-col items-center justify-center w-full aspect-video cursor-pointer group bg-secondary/20 rounded-[2.5rem] border-2 border-dashed border-white/10 hover:border-primary/50 transition-all">
+                <div className="text-center space-y-4">
+                    <div className="w-20 h-20 bg-primary/10 rounded-3xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
+                        <UploadCloud className="w-10 h-10 text-primary" />
                     </div>
-                    <h2 className="text-xl font-black uppercase tracking-[0.2em] not-italic text-primary">New Reel</h2>
-                    <p className="text-[10px] text-muted-foreground mt-4 uppercase tracking-[0.4em] opacity-50 not-italic">Upload from Gallery</p>
+                    <div>
+                        <h2 className="text-lg font-black uppercase tracking-widest text-primary">Upload Video</h2>
+                        <p className="text-[9px] text-muted-foreground uppercase font-bold tracking-widest mt-1">Tap to select 16:9 Landscape Video</p>
+                    </div>
                 </div>
                 <input type="file" className="hidden" accept="video/*,image/*" onChange={handleFileChange} disabled={isUploading} />
             </label>
         )}
-      </div>
 
-      {showTextSettings && mediaPreview && (
-          <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 z-[100] p-6 bg-black/80 backdrop-blur-2xl rounded-[2.5rem] border border-white/10 animate-in zoom-in duration-300">
-                <div className="flex items-center justify-between mb-6">
-                    <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-primary not-italic">Text Overlay</h3>
-                    <button onClick={() => setShowTextSettings(false)} className="text-[10px] font-bold uppercase text-white/50 not-italic">Done</button>
-                </div>
-                <Input placeholder="Type something cool..." value={overlayText} onChange={(e) => setOverlayText(e.target.value)} className="h-14 bg-white/5 border-white/10 rounded-2xl text-center font-bold text-lg not-italic" maxLength={100} />
-                {overlayText && (
-                    <div className="mt-8 space-y-8">
-                        <div className="grid grid-cols-2 gap-6">
-                            <div className="space-y-4">
-                                <span className="text-[9px] font-bold uppercase text-white/40 ml-1 not-italic">Vertical Pos</span>
-                                <Slider value={[overlayY]} onValueChange={(v) => setOverlayY(v[0])} max={100} step={1} />
-                            </div>
-                            <div className="space-y-4">
-                                <span className="text-[9px] font-bold uppercase text-white/40 ml-1 not-italic">Horizontal Pos</span>
-                                <Slider value={[overlayX]} onValueChange={(v) => setOverlayX(v[0])} max={100} step={1} />
-                            </div>
-                        </div>
-                        <div className="space-y-4">
-                            <span className="text-[9px] font-bold uppercase text-white/40 ml-1 flex items-center gap-1.5 not-italic"><Palette className="h-3 w-3" /> Color Palette</span>
-                            <div className="flex justify-between bg-white/5 p-4 rounded-3xl border border-white/5">
-                                {COLORS.map((c) => (
-                                    <button key={c.name} onClick={() => setOverlayColor(c.value)} className={cn("w-9 h-9 rounded-full border-2 transition-all transform active:scale-90", overlayColor === c.value ? "border-white scale-110 shadow-lg" : "border-transparent opacity-60")} style={{ backgroundColor: c.value === 'hsl(var(--primary))' ? '#ff3366' : c.value }} />
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                )}
-          </div>
-      )}
-
-      {isUploading && <div className="absolute top-0 left-0 right-0 z-[200]"><Progress value={uploadProgress} className="h-1 bg-white/10" /></div>}
+        {isUploading && (
+            <div className="space-y-3">
+                <Progress value={uploadProgress} className="h-1.5 bg-white/5" />
+                <p className="text-center text-[9px] font-black uppercase text-primary tracking-widest animate-pulse">Processing High Quality Upload...</p>
+            </div>
+        )}
+      </main>
       <BottomNav />
     </div>
   );
@@ -227,7 +173,7 @@ function CreatePostContent() {
 
 export default function CreatePostPage() {
   return (
-    <Suspense fallback={<div className="h-screen bg-black flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>}>
+    <Suspense fallback={<div className="h-screen bg-background flex items-center justify-center"><Loader2 className="animate-spin text-primary" /></div>}>
         <CreatePostContent />
     </Suspense>
   );
