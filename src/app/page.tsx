@@ -4,7 +4,7 @@
 import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
 import { collectionGroup, query, orderBy, limit } from 'firebase/firestore';
 import { PostCard } from '@/components/post-card';
-import { Loader2, Clapperboard, Sparkles, LogIn } from 'lucide-react';
+import { Loader2, Clapperboard, Sparkles, LogIn, Wand2 } from 'lucide-react';
 import type { Post } from '@/models/post';
 import { BottomNav } from '@/components/bottom-nav';
 import { Suspense, useState, useEffect, useRef } from 'react';
@@ -16,7 +16,6 @@ function HomeContent() {
   const [displayPosts, setDisplayPosts] = useState<Post[]>([]);
   const hasInitialized = useRef(false);
 
-  // Home Feed is fully public
   const reelsQuery = useMemoFirebase(() => 
     firestore ? query(collectionGroup(firestore, 'posts'), orderBy('createdAt', 'desc'), limit(60)) : null, 
     [firestore]
@@ -72,7 +71,12 @@ function HomeContent() {
              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-primary cursor-pointer not-italic">For You</span>
           </div>
 
-          <div className="pointer-events-auto">
+          <div className="flex items-center gap-3 pointer-events-auto">
+              <Link href="/ai-magic">
+                <button className="bg-white/10 backdrop-blur-md p-2.5 rounded-full border border-white/10 text-white hover:bg-white/20 transition-all active:scale-90">
+                  <Wand2 size={18} className="text-yellow-400" />
+                </button>
+              </Link>
               {!user && (
                 <Link href="/login?auth=true">
                   <button className="bg-primary hover:bg-primary/90 text-white pl-4 pr-5 h-10 rounded-full text-[10px] font-black uppercase tracking-widest shadow-xl shadow-primary/20 active:scale-95 transition-all flex items-center gap-2 not-italic">
@@ -101,6 +105,11 @@ function HomeContent() {
                 <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest max-w-[200px] mx-auto leading-relaxed not-italic">
                     अभिषेक भाई, अपनी पहली वीडियो अपलोड करो और जलवा दिखाओ! 🎬
                 </p>
+                <Link href="/create" className="block mt-4">
+                  <button className="bg-primary text-white px-8 py-3 rounded-2xl font-black uppercase text-xs shadow-lg active:scale-95 transition-all not-italic">
+                    Upload Now
+                  </button>
+                </Link>
             </div>
           </div>
         )}

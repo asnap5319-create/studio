@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Home, CircleUser, Search, PlusCircle, MessageCircle, Sparkles } from "lucide-react";
@@ -12,7 +13,7 @@ import type { UserProfile } from "@/models/user";
 const navItems = [
   { href: "/", label: "Home", icon: Home },
   { href: "/discover", label: "Search", icon: Search },
-  { href: "/ai-magic", label: "Magic", icon: Sparkles },
+  { href: "/create", label: "Create", icon: PlusCircle },
   { href: "/messages", label: "Direct", icon: MessageCircle },
   { href: "/profile", label: "Profile", icon: CircleUser },
 ];
@@ -35,6 +36,7 @@ export function BottomNav() {
         {navItems.map((item) => {
           const isActive = item.href === "/" ? pathname === "/" : pathname === item.href;
           const isProfile = item.href === "/profile";
+          const isCreate = item.href === "/create";
 
           return (
             <Link
@@ -57,13 +59,14 @@ export function BottomNav() {
               ) : (
                 <item.icon
                   className={cn(
-                    "w-5 h-5 transition-all duration-300",
+                    "transition-all duration-300",
+                    isCreate ? "w-8 h-8 text-primary" : "w-5 h-5",
                     isActive ? "text-primary scale-110 drop-shadow-[0_0_10px_rgba(255,51,102,0.4)]" : "text-white/40 group-hover:text-white"
                   )}
                 />
               )}
               <span className={cn(
-                "text-[8px] font-black uppercase mt-1 tracking-widest transition-colors",
+                "text-[8px] font-black uppercase mt-1 tracking-widest transition-colors not-italic",
                 isActive ? "text-primary" : "text-white/30"
               )}>
                 {item.label}
