@@ -7,7 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Dialog, DialogContent, DialogTitle, DialogHeader } from "@/components/ui/dialog";
 import { useCollection, useDoc, useFirebase, useMemoFirebase, useUser } from "@/firebase";
 import { collection, doc, query, orderBy } from "firebase/firestore";
-import { MoreVertical, LogOut, BadgeCheck, Loader2, Settings, ShieldCheck, Heart, Clapperboard, Share2 } from "lucide-react";
+import { MoreVertical, LogOut, BadgeCheck, Loader2, Settings, ShieldCheck, Heart, Clapperboard, Share2, Wallet } from "lucide-react";
 import { useRouter, useParams } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { EditProfileSheet } from "@/components/edit-profile";
@@ -60,8 +60,11 @@ export default function ProfilePage() {
                                 <button className="p-2 bg-secondary/50 rounded-full text-white"><MoreVertical size={20} /></button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="bg-popover text-popover-foreground border-white/5 rounded-2xl min-w-[220px] p-2 shadow-2xl z-[100]">
+                                <DropdownMenuItem onSelect={() => router.push(`/profile/${userId}/dashboard`)} className="font-bold p-4 rounded-xl focus:bg-accent cursor-pointer text-primary">
+                                    <Wallet className="mr-3 h-5 w-5" /> My Earnings
+                                </DropdownMenuItem>
                                 <DropdownMenuItem onSelect={() => setIsEditSheetOpen(true)} className="font-bold p-4 rounded-xl focus:bg-accent cursor-pointer">
-                                    <Settings className="mr-3 h-5 w-5 text-primary" /> Edit Profile
+                                    <Settings className="mr-3 h-5 w-5 text-muted-foreground" /> Edit Profile
                                 </DropdownMenuItem>
                                 {isCurrentUserAdmin && (
                                     <DropdownMenuItem onSelect={() => router.push('/admin')} className="font-bold p-4 rounded-xl focus:bg-accent cursor-pointer">
@@ -96,10 +99,10 @@ export default function ProfilePage() {
                     <div className="mt-6 flex gap-2">
                         {isOwnProfile ? (
                             <Button 
-                                onClick={() => setIsEditSheetOpen(true)}
-                                className="flex-1 bg-secondary text-white h-11 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2"
+                                onClick={() => router.push(`/profile/${userId}/dashboard`)}
+                                className="flex-1 bg-primary text-white h-11 rounded-xl font-black uppercase text-[10px] tracking-widest gap-2"
                             >
-                                <Settings size={14} /> Settings
+                                <Wallet size={14} /> My Wallet
                             </Button>
                         ) : (
                             <Button className="flex-1 bg-primary text-white h-11 rounded-xl font-black uppercase text-[10px] tracking-widest">
@@ -131,7 +134,7 @@ export default function ProfilePage() {
                 <div className="grid grid-cols-2 gap-1 px-1">
                     {posts?.map((post) => (
                         <div key={post.id} className="aspect-video relative bg-secondary rounded-lg overflow-hidden cursor-pointer hover:opacity-80 transition-opacity" onClick={() => setSelectedPost(post)}>
-                            {post.mediaType === 'video' || post.mediaUrl.includes('/video/upload/') ? (
+                            {post.mediaUrl.includes('/video/upload/') || post.mediaUrl.match(/\.(mp4|mov|webm|ogg)$/i) !== null ? (
                                 <video src={post.mediaUrl} className="w-full h-full object-cover" muted playsInline />
                             ) : (
                                 <Image src={post.mediaUrl} alt="" fill className="object-cover" unoptimized />

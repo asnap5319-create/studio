@@ -24,9 +24,9 @@ export type UserProfile = {
     viewCount: string;
     videoCount: string;
   };
-  // Monetization Fields
-  totalEarnings?: number;
-  pendingBalance?: number;
-  adImpressions?: number;
-  isMonetized?: boolean; // True only if accounts are linked
+  // Monetization & Wallet Fields
+  totalEarningsUsd?: number;
+  withdrawnAmountUsd?: number;
+  upiId?: string;
+  isMonetized?: boolean;
 };
