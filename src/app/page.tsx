@@ -4,7 +4,7 @@
 import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
 import { collectionGroup, query, orderBy, limit } from 'firebase/firestore';
 import { PostCard } from '@/components/post-card';
-import { Loader2, Clapperboard, Sparkles, LogIn, Wand2 } from 'lucide-react';
+import { Loader2, Clapperboard, Sparkles, LogIn } from 'lucide-react';
 import type { Post } from '@/models/post';
 import { BottomNav } from '@/components/bottom-nav';
 import { Suspense, useState, useEffect, useRef } from 'react';
@@ -72,11 +72,6 @@ function HomeContent() {
           </div>
 
           <div className="flex items-center gap-3 pointer-events-auto">
-              <Link href="/ai-magic">
-                <button className="bg-white/10 backdrop-blur-md p-2.5 rounded-full border border-white/10 text-white hover:bg-white/20 transition-all active:scale-90">
-                  <Wand2 size={18} className="text-yellow-400" />
-                </button>
-              </Link>
               {!user && (
                 <Link href="/login?auth=true">
                   <button className="bg-primary hover:bg-primary/90 text-white pl-4 pr-5 h-10 rounded-full text-[10px] font-black uppercase tracking-widest shadow-xl shadow-primary/20 active:scale-95 transition-all flex items-center gap-2 not-italic">

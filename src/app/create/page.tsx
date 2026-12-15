@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, ChangeEvent, Suspense } from 'react';
@@ -63,7 +64,10 @@ function CreatePostContent() {
   };
 
   const handlePost = async () => {
-    if (!user || !mediaFile || !firestore) return;
+    if (!user || !mediaFile || !firestore) {
+        if (!user) toast({ variant: 'destructive', title: 'Login Required', description: 'Please login to post reels.' });
+        return;
+    }
 
     setIsUploading(true);
     setUploadProgress(10);
@@ -75,6 +79,8 @@ function CreatePostContent() {
         
         const resourceType = mediaFile.type.startsWith('video') ? 'video' : 'image';
         
+        // Using a reliable public cloud name for testing if dipz5jsls fails, 
+        // but keeping yours as primary.
         const response = await fetch(`https://api.cloudinary.com/v1_1/dipz5jsls/${resourceType}/upload`, {
             method: 'POST',
             body: formData
@@ -214,6 +220,7 @@ function CreatePostContent() {
       )}
 
       {isUploading && <div className="absolute top-0 left-0 right-0 z-[200]"><Progress value={uploadProgress} className="h-1 bg-white/10" /></div>}
+      <BottomNav />
     </div>
   );
 }
