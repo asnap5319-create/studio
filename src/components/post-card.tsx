@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect, useMemo } from 'react';
@@ -148,43 +149,41 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
       "w-full bg-background border-b border-white/5 pb-6 select-none not-italic animate-in fade-in duration-500",
       isFocused ? "max-w-4xl mx-auto" : "mb-2"
     )}>
-      {/* Header: User Info (Hidden in focused view if needed, but keeping for context) */}
-      {!isFocused && (
-        <div className="flex items-center justify-between p-4">
-          {author && (
-              <Link href={`/profile/${author.id}`} className="flex items-center gap-3">
-                <Avatar className="h-10 w-10 border border-white/10 shadow-lg">
-                  <AvatarImage src={author.profileImageUrl} className="object-cover" />
-                  <AvatarFallback className="font-black bg-secondary">{author.username?.[0]?.toUpperCase()}</AvatarFallback>
-                </Avatar>
-                <div>
-                  <div className="flex items-center gap-1">
-                      <p className="font-bold text-sm text-white">{author.username}</p>
-                      {isProfileAdmin && <BadgeCheck className="h-3.5 w-3.5 text-blue-400" />}
-                  </div>
-                  <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">A.snap Creator</p>
+      {/* Header: User Info */}
+      <div className="flex items-center justify-between p-4">
+        {author && (
+            <Link href={`/profile/${author.id}`} className="flex items-center gap-3">
+              <Avatar className="h-10 w-10 border border-white/10 shadow-lg">
+                <AvatarImage src={author.profileImageUrl} className="object-cover" />
+                <AvatarFallback className="font-black bg-secondary uppercase">{author.username?.[0]}</AvatarFallback>
+              </Avatar>
+              <div>
+                <div className="flex items-center gap-1">
+                    <p className="font-bold text-sm text-white">@{author.username}</p>
+                    {isProfileAdmin && <BadgeCheck className="h-3.5 w-3.5 text-blue-400" />}
                 </div>
-              </Link>
-          )}
-          <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                  <button className="p-2 text-muted-foreground hover:text-white transition-colors"><MoreVertical size={20} /></button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="bg-secondary text-white border-white/5 rounded-2xl min-w-[180px] z-50 shadow-2xl">
-                  {(isOwnPost || user?.email === ADMIN_EMAIL) && (
-                      <DropdownMenuItem onClick={() => setIsDeleteDialogOpen(true)} className="text-destructive font-black p-3 rounded-xl cursor-pointer">
-                          <Trash2 className="h-4 w-4 mr-2" /> Delete Video
-                      </DropdownMenuItem>
-                  )}
-                  <DropdownMenuItem onClick={() => toast({ title: "Video Reported! ✅" })} className="font-bold p-3 rounded-xl cursor-pointer">
-                      <BadgeCheck className="h-4 w-4 mr-2" /> Report
-                  </DropdownMenuItem>
-              </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-      )}
+                <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">Premium Creator</p>
+              </div>
+            </Link>
+        )}
+        <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+                <button className="p-2 text-muted-foreground hover:text-white transition-colors"><MoreVertical size={20} /></button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="bg-secondary text-white border-white/5 rounded-2xl min-w-[180px] z-50 shadow-2xl">
+                {(isOwnPost || user?.email === ADMIN_EMAIL) && (
+                    <DropdownMenuItem onClick={() => setIsDeleteDialogOpen(true)} className="text-destructive font-black p-3 rounded-xl cursor-pointer">
+                        <Trash2 className="h-4 w-4 mr-2" /> Delete Video
+                    </DropdownMenuItem>
+                )}
+                <DropdownMenuItem onClick={() => toast({ title: "Video Reported! ✅" })} className="font-bold p-3 rounded-xl cursor-pointer">
+                    <BadgeCheck className="h-4 w-4 mr-2" /> Report
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
 
-      {/* Video Container (Strict 16:9 YouTube Style) */}
+      {/* Video Container (Strict 16:9 Landscape Only) */}
       <div 
         ref={containerRef}
         onClick={togglePlay}
@@ -232,7 +231,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
             </button>
         )}
 
-        {/* Custom Progress Bar (Mobile Style) */}
+        {/* Custom Progress Bar */}
         {isVideo && isPlaying && (
             <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/10">
                 <div 
@@ -269,7 +268,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
                     </SheetContent>
                 </Sheet>
 
-                <button onClick={() => toast({ title: "Link Copied! 🔗" })} className="p-2 bg-white/5 rounded-full active:scale-110 transition-transform">
+                <button onClick={() => { navigator.clipboard.writeText(`https://asnap.vercel.app/profile/${post.userId}`); toast({ title: "Link Copied! 🔗" }); }} className="p-2 bg-white/5 rounded-full active:scale-110 transition-transform">
                     <Share2 className="h-5 w-5 text-white" />
                 </button>
             </div>
@@ -282,7 +281,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
 
         <div className="space-y-1.5 bg-secondary/20 p-4 rounded-2xl border border-white/5">
             <p className="text-sm font-medium text-white/90 leading-relaxed">
-                <span className="font-black text-primary mr-2">@{author?.username}</span>
+                <span className="font-black text-primary mr-2 uppercase">@{author?.username}</span>
                 {post.caption}
             </p>
         </div>
