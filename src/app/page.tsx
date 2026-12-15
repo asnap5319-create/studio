@@ -1,10 +1,8 @@
-
 'use client';
 
 import { useCollection, useFirebase, useMemoFirebase } from '@/firebase';
 import { collectionGroup, query, orderBy, limit } from 'firebase/firestore';
 import { PostCard } from '@/components/post-card';
-import { NativeAdCard } from '@/components/native-ad-card';
 import { Loader2, Clapperboard, Sparkles } from 'lucide-react';
 import type { Post } from '@/models/post';
 import { BottomNav } from '@/components/bottom-nav';
@@ -15,7 +13,7 @@ function HomeContent() {
   const [displayPosts, setDisplayPosts] = useState<Post[]>([]);
   const hasInitialized = useRef(false);
 
-  // Home Feed is now fully public
+  // Home Feed is fully public and shuffle-ready
   const reelsQuery = useMemoFirebase(() => 
     firestore ? query(collectionGroup(firestore, 'posts'), orderBy('createdAt', 'desc'), limit(60)) : null, 
     [firestore]
@@ -71,18 +69,9 @@ function HomeContent() {
 
       <div className="h-full w-full snap-y snap-mandatory overflow-y-scroll scrollbar-hide">
         {displayPosts.length > 0 ? (
-          displayPosts.map((post, index) => (
-            <div key={post.id} className="h-full w-full">
-              <div className="h-full w-full snap-start snap-always">
-                <PostCard post={post} />
-              </div>
-              
-              {/* Show Ads every 3 Reels */}
-              {(index + 1) % 3 === 0 && (
-                <div key={`ad-${index}`} className="h-screen w-full snap-start snap-always bg-black">
-                   <NativeAdCard />
-                </div>
-              )}
+          displayPosts.map((post) => (
+            <div key={post.id} className="h-full w-full snap-start snap-always">
+              <PostCard post={post} />
             </div>
           ))
         ) : !isLoading && (

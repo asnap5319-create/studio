@@ -8,7 +8,7 @@ import { doc, updateDoc, increment, writeBatch, serverTimestamp, collection, del
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
-import { Heart, MessageCircle, BadgeCheck, Loader2, MoreVertical, Trash2, Volume2, VolumeX, Ban, Zap } from 'lucide-react';
+import { Heart, MessageCircle, BadgeCheck, Loader2, MoreVertical, Trash2, Volume2, VolumeX, Ban } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
@@ -31,7 +31,6 @@ interface PostCardProps {
 
 const ADMIN_EMAIL = "asnap5319@gmail.com";
 let globalMuted = true; 
-const REVENUE_PER_VIEW = 0.008;
 
 export function PostCard({ post, isFocused = false }: PostCardProps) {
   const { firestore } = useFirebase();
@@ -147,39 +146,17 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
     return () => observer.disconnect();
   }, []);
 
-  const trackViewAndRevenue = useCallback(async () => {
-    if (!firestore || viewCounted.current || !author?.advertisingSynced) return;
+  const trackViewOnly = useCallback(async () => {
+    if (!firestore || viewCounted.current) return;
     viewCounted.current = true;
 
     try {
-        const batch = writeBatch(firestore);
         const postRef = doc(firestore, 'users', post.userId, 'posts', post.id);
-        const userRef = doc(firestore, 'users', post.userId);
-
-        batch.update(postRef, { 
-            viewCount: increment(1),
-            adImpressions: increment(1),
-            estimatedEarnings: increment(REVENUE_PER_VIEW)
-        });
-
-        // Abhishek भाई, Adsterra का विज्ञापन अब 'Push' होकर Instagram ID की तरफ जाएगा
-        const adTarget = (author as any)?.adInjectionTarget || 'app';
-        const externalId = (author as any)?.externalId || 'none';
-
-        batch.update(userRef, {
-            totalEarnings: increment(REVENUE_PER_VIEW),
-            adImpressions: increment(1),
-            lastAdPushTarget: adTarget,
-            lastAdPushExternalId: externalId,
-            updatedAt: serverTimestamp()
-        });
-
-        await batch.commit();
-        console.log(`Pushing High-Speed Ads to: ${adTarget} (${externalId})`);
+        await updateDoc(postRef, { viewCount: increment(1) });
     } catch (err) {
-        console.warn("Ad Sync Push Failed.");
+        console.warn("View Tracking Failed.");
     }
-  }, [firestore, post.userId, post.id, author]);
+  }, [firestore, post.userId, post.id]);
 
   useEffect(() => {
     if (!firestore || !post) return;
@@ -192,7 +169,7 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
             video.muted = globalMuted;
             setIsMuted(globalMuted);
             video.play().then(() => {
-                trackViewAndRevenue();
+                trackViewOnly();
             }).catch(() => {
                 video.muted = true;
                 video.play().catch(() => {});
@@ -201,9 +178,9 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
             video.pause();
         }
     } else if (isInView) {
-        trackViewAndRevenue();
+        trackViewOnly();
     }
-  }, [isInView, firestore, post, isVideo, trackViewAndRevenue]);
+  }, [isInView, firestore, post, isVideo, trackViewOnly]);
 
   return (
     <div ref={cardRef} className="relative w-full h-full bg-black overflow-hidden flex flex-col justify-center select-none not-italic" 
@@ -259,10 +236,9 @@ export function PostCard({ post, isFocused = false }: PostCardProps) {
                 <div className="flex items-center gap-1.5">
                     <p className="font-black text-sm drop-shadow-md not-italic">{author.username}</p>
                     {isProfileAdmin && <BadgeCheck className="h-4 w-4 text-blue-400" />}
-                    {author.advertisingSynced && <Zap size={14} className="text-green-500 fill-green-500" />}
                 </div>
                 <span className="text-[9px] text-primary/80 font-black uppercase tracking-widest not-italic">
-                  {author.advertisingSynced ? `Ads Injecting on ${author.adInjectionTarget}` : 'Creator'}
+                  Creator
                 </span>
               </div>
             </Link>

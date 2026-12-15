@@ -1,4 +1,3 @@
-
 'use client';
 
 import React, { useState, useEffect } from "react";
@@ -9,7 +8,6 @@ import { FirebaseClientProvider } from "@/firebase/client-provider";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { PwaInstallPrompt, Logo } from "@/components/pwa-install-prompt";
 import { useFCM } from "@/hooks/use-fcm";
-import Script from "next/script";
 
 function SplashScreen() {
   const [hasMounted, setHasMounted] = useState(false);
@@ -63,26 +61,6 @@ export default function RootLayout({
             <PwaInstallPrompt />
           </FCMHandler>
         </FirebaseClientProvider>
-        
-        {/* Adsterra Triple Push Scripts - Saved for Abhishek Bhai */}
-        <Script 
-          src="https://bicea.org/14/e915f8c7cce368f440d031fe8ec12184"
-          strategy="afterInteractive"
-          data-cfasync="false"
-        />
-
-        <Script 
-          src="https://bicea.org/21/286ef4dc1c3c9afc429b42567c2d2b99"
-          strategy="afterInteractive"
-          data-cfasync="false"
-          fetchPriority="high"
-        />
-
-        <Script 
-          src="https://afders.org/1/fd68cb6250942c8fd08d481733648461"
-          strategy="afterInteractive"
-          data-cfasync="false"
-        />
         
         <SpeedInsights />
         <Toaster />
