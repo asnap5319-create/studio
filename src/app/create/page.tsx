@@ -25,12 +25,37 @@ export default function CreatePostPage() {
   const { toast } = useToast();
   const router = useRouter();
 
-  // अभिषेक भाई, ये आपके डैशबोर्ड की सेटिंग्स हैं (Unsigned)
-  const cloudName = "asnap";
+  /**
+   * अभिषेक भाई, क्लाउडिनरी की सेटिंग्स यहाँ हैं।
+   * Cloud Name: dipz5jsls (यह आपके पिछले एरर में कन्फर्म हुआ था)
+   * Preset: asnap.upload (यह अनसाइंड होना चाहिए)
+   */
+  const cloudName = "dipz5jsls";
   const uploadPreset = "asnap.upload";
 
+  // साधारण अपलोड (100MB तक की वीडियो के लिए बेस्ट)
+  const uploadSimple = async (fileToUpload: File) => {
+    setUploadPart("Simple Upload Mode");
+    const formData = new FormData();
+    formData.append('upload_preset', uploadPreset);
+    formData.append('file', fileToUpload);
+
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/video/upload`, {
+      method: 'POST',
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(errorText || `HTTP ${response.status}`);
+    }
+
+    return await response.json();
+  };
+
+  // चंक अपलोड (बड़ी वीडियो के लिए - 100MB से ऊपर)
   const uploadLargeFile = async (fileToUpload: File) => {
-    const chunkSize = 10 * 1024 * 1024; // 10MB प्रति हिस्सा
+    const chunkSize = 10 * 1024 * 1024; // 10MB chunks
     const totalChunks = Math.ceil(fileToUpload.size / chunkSize);
     const uniqueUploadId = 'asnap_' + Date.now() + '_' + Math.random().toString(36).substring(7);
 
@@ -45,6 +70,7 @@ export default function CreatePostPage() {
       const contentRange = `bytes ${start}-${end - 1}/${fileToUpload.size}`;
 
       const formData = new FormData();
+      // क्रम (Order) बहुत ज़रूरी है अभिषेक भाई!
       formData.append('upload_preset', uploadPreset);
       formData.append('file', chunk);
 
@@ -61,9 +87,9 @@ export default function CreatePostPage() {
         const errorText = await response.text();
         console.error("Cloudinary Chunk Error Detail:", errorText);
         
-        // अभिषेक भाई, अगर 'Unknown API key' आए तो मतलब क्लाउड नेम चेक करना होगा
-        if (errorText.includes("key") || errorText.includes("API") || response.status === 400) {
-           setErrorHint("अभिषेक भाई, Cloudinary में चेक करो कि 'Cloud Name' सिर्फ 'asnap' ही है न? 'Unknown API key' का एरर आ रहा है।");
+        // अभिषेक भाई, अगर एरर आए तो साधारण तरीके से कोशिश करो
+        if (errorText.includes("disabled") || errorText.includes("key") || response.status === 400) {
+           return await uploadSimple(fileToUpload);
         }
         throw new Error(errorText || `HTTP ${response.status}`);
       }
@@ -84,7 +110,14 @@ export default function CreatePostPage() {
     setErrorHint(null);
 
     try {
-      const uploadData = await uploadLargeFile(file);
+      let uploadData;
+      // अगर फाइल 95MB से छोटी है, तो चंकिंग की ज़रूरत नहीं
+      if (file.size < 95 * 1024 * 1024) {
+        uploadData = await uploadSimple(file);
+      } else {
+        uploadData = await uploadLargeFile(file);
+      }
+
       const mediaUrl = uploadData.secure_url;
 
       await addDoc(collection(firestore, 'users', user.uid, 'posts'), {
@@ -102,7 +135,8 @@ export default function CreatePostPage() {
       toast({ title: "Reel Posted! 🎬", description: "अभिषेक भाई, आपकी रील अपलोड हो गई है।" });
       router.push('/');
     } catch (error: any) {
-      console.error(error);
+      console.error("Final Upload Error:", error);
+      setErrorHint("अभिषेक भाई, Cloudinary सेटिंग्स चेक करो। अगर 'Unknown API key' आ रहा है, तो मतलब Cloud Name 'dipz5jsls' ही होना चाहिए।");
       toast({ variant: 'destructive', title: "Upload Failed", description: "नेटवर्क या क्लाउड नेम चेक करो अभिषेक भाई!" });
     } finally {
       setIsUploading(false);
@@ -170,7 +204,7 @@ export default function CreatePostPage() {
             {isUploading ? (
               <div className="flex items-center gap-3">
                 <Loader2 className="animate-spin" />
-                <span className="text-xs tracking-widest">{uploadProgress}% ({uploadPart})</span>
+                <span className="text-xs tracking-widest">{uploadProgress > 0 ? `${uploadProgress}%` : uploadPart}</span>
               </div>
             ) : (
               <><Upload size={20} /> POST REEL NOW</>
