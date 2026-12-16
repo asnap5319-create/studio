@@ -37,6 +37,7 @@ export default function CreatePostPage() {
   const uploadSimple = async (fileToUpload: File) => {
     setUploadPart("Simple Upload Mode");
     const formData = new FormData();
+    // क्रम (Order) बहुत ज़रूरी है अभिषेक भाई! प्रीसेट पहले जाएगा।
     formData.append('upload_preset', uploadPreset);
     formData.append('file', fileToUpload);
 
