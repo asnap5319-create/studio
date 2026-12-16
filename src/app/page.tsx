@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
@@ -51,16 +52,16 @@ function HomeContent() {
   }
 
   return (
-    <div className="min-h-screen bg-black text-foreground pb-24 not-italic overflow-hidden">
+    <div className="h-screen bg-black text-foreground pb-16 not-italic overflow-hidden flex flex-col">
       {/* Hot Video Header with Search */}
-      <header className="sticky top-0 z-50 bg-black/90 backdrop-blur-xl border-b border-white/5 px-4 py-3">
+      <header className="fixed top-0 left-0 right-0 z-50 bg-gradient-to-b from-black/80 to-transparent px-4 py-6">
           <div className="flex justify-between items-center gap-4 max-w-lg mx-auto">
               {!isSearchActive ? (
                 <>
-                  <h1 className="text-2xl font-black tracking-tighter uppercase text-white italic">Hot Video</h1>
+                  <h1 className="text-2xl font-black tracking-tighter uppercase text-white italic drop-shadow-md">Hot Video</h1>
                   <button 
                     onClick={() => setIsSearchActive(true)}
-                    className="p-2 bg-secondary/50 rounded-full text-white hover:bg-secondary transition-colors"
+                    className="p-2 bg-black/20 backdrop-blur-md rounded-full text-white border border-white/10 hover:bg-black/40 transition-colors"
                   >
                     <Search size={22} />
                   </button>
@@ -74,10 +75,10 @@ function HomeContent() {
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
                       placeholder="Search users..."
-                      className="h-10 pl-10 bg-secondary/80 border-none rounded-full focus-visible:ring-1 focus-visible:ring-primary"
+                      className="h-10 pl-10 bg-black/40 backdrop-blur-md border border-white/10 rounded-full text-white focus-visible:ring-1 focus-visible:ring-primary"
                     />
                   </div>
-                  <button onClick={() => { setIsSearchActive(false); setSearchQuery(''); }} className="p-1 text-muted-foreground hover:text-white">
+                  <button onClick={() => { setIsSearchActive(false); setSearchQuery(''); }} className="p-1 text-white hover:opacity-70">
                     <X size={20} />
                   </button>
                 </div>
@@ -86,9 +87,9 @@ function HomeContent() {
 
           {/* Search Results Overlay */}
           {isSearchActive && searchQuery.length > 0 && searchResults && (
-            <div className="absolute top-full left-0 right-0 bg-background/95 backdrop-blur-2xl border-b border-white/10 p-4 space-y-3 animate-in fade-in duration-200 shadow-2xl max-w-lg mx-auto rounded-b-3xl">
+            <div className="absolute top-full left-4 right-4 bg-black/90 backdrop-blur-3xl border border-white/10 p-4 space-y-3 animate-in fade-in duration-200 shadow-2xl max-w-lg mx-auto rounded-3xl mt-2">
                {searchResults.map((u) => (
-                 <Link key={u.id} href={`/profile/${u.id}`} className="flex items-center gap-3 p-2 hover:bg-secondary rounded-2xl transition-colors">
+                 <Link key={u.id} href={`/profile/${u.id}`} className="flex items-center gap-3 p-2 hover:bg-white/5 rounded-2xl transition-colors">
                     <Avatar className="h-10 w-10 border border-white/10">
                         <AvatarImage src={u.profileImageUrl} />
                         <AvatarFallback>{u.username?.[0]}</AvatarFallback>
@@ -110,11 +111,11 @@ function HomeContent() {
       </header>
 
       {/* Main Full-Screen (Long) Feed Scroll */}
-      <main className="h-[calc(100vh-120px)] overflow-y-scroll snap-y snap-mandatory scrollbar-hide max-w-lg mx-auto">
+      <main className="flex-1 overflow-y-scroll snap-y snap-mandatory scrollbar-hide">
         {posts && posts.length > 0 ? (
           posts.map((post) => (
-            <div key={post.id} className="h-full w-full snap-start snap-always">
-              <PostCard post={post} isFocused />
+            <div key={post.id} className="h-full w-full snap-start snap-always relative">
+              <PostCard post={post} isFocused={true} />
             </div>
           ))
         ) : !isLoading && (
@@ -123,7 +124,7 @@ function HomeContent() {
             <div className="space-y-2">
                 <h3 className="text-xl font-black uppercase tracking-tight text-white">Your Feed is Empty</h3>
                 <p className="text-[10px] font-bold uppercase tracking-widest leading-relaxed text-muted-foreground">
-                    अभिषेक भाई, रील अपलोड करो या दूसरों को फॉलो करो! 🎬
+                    अभिषेक भाई, रील अपलोड करो! 🎬
                 </p>
             </div>
           </div>

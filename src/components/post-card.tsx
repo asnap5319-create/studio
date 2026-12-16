@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef, useEffect, useMemo } from 'react';
@@ -55,7 +56,7 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
   const [isMuted, setIsMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [showControls, setShowControls] = useState(true);
+  const [showControls, setShowControls] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const isVideo = useMemo(() => {
@@ -85,19 +86,26 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
     video.addEventListener('timeupdate', handleTimeUpdate);
     video.addEventListener('durationchange', handleDurationChange);
     
+    // Auto-play when focused
+    if (isFocused) {
+        const observer = new IntersectionObserver((entries) => {
+            if (entries[0].isIntersecting) {
+                video.play().catch(() => {});
+                setIsPlaying(true);
+            } else {
+                video.pause();
+                setIsPlaying(false);
+            }
+        }, { threshold: 0.8 });
+        observer.observe(video);
+        return () => observer.disconnect();
+    }
+
     return () => {
       video.removeEventListener('timeupdate', handleTimeUpdate);
       video.removeEventListener('durationchange', handleDurationChange);
     };
-  }, []);
-
-  useEffect(() => {
-    const handleFsChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
-    };
-    document.addEventListener('fullscreenchange', handleFsChange);
-    return () => document.removeEventListener('fullscreenchange', handleFsChange);
-  }, []);
+  }, [isFocused]);
 
   const togglePlay = (e?: React.MouseEvent) => {
     e?.stopPropagation();
@@ -119,40 +127,6 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
     if (videoRef.current) {
       videoRef.current.currentTime = time;
       setCurrentTime(time);
-    }
-  };
-
-  const skipTime = (amount: number, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (videoRef.current) {
-      videoRef.current.currentTime += amount;
-    }
-  };
-
-  const formatTime = (time: number) => {
-    const mins = Math.floor(time / 60);
-    const secs = Math.floor(time % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
-
-  const handleFullScreenToggle = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!containerRef.current) return;
-    
-    const container = containerRef.current;
-    
-    if (!document.fullscreenElement) {
-      if (container.requestFullscreen) {
-        container.requestFullscreen();
-      } else if ((container as any).webkitRequestFullscreen) {
-        (container as any).webkitRequestFullscreen();
-      }
-    } else {
-      if (document.exitFullscreen) {
-        document.exitFullscreen();
-      } else if ((document as any).webkitExitFullscreen) {
-        (document as any).webkitExitFullscreen();
-      }
     }
   };
 
@@ -227,29 +201,87 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
 
   return (
-    <div className={cn(
-      "w-full bg-background border-b border-white/5 pb-6 select-none not-italic animate-in fade-in duration-500",
-      isFocused ? "max-w-4xl mx-auto" : "mb-2"
-    )}>
-      <div className="flex items-center justify-between p-4">
-        {author && (
-            <Link href={`/profile/${author.id}`} className="flex items-center gap-3">
-              <Avatar className="h-10 w-10 border border-white/10 shadow-lg">
-                <AvatarImage src={author.profileImageUrl} className="object-cover" />
-                <AvatarFallback className="font-black bg-secondary uppercase">{author.username?.[0]}</AvatarFallback>
-              </Avatar>
-              <div>
-                <div className="flex items-center gap-1">
-                    <p className="font-bold text-sm text-white">@{author.username}</p>
-                    {isProfileAdmin && <BadgeCheck className="h-3.5 w-3.5 text-blue-400" />}
-                </div>
-                <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">Hot Video Pro</p>
-              </div>
-            </Link>
+    <div className="h-full w-full bg-black relative select-none not-italic animate-in fade-in duration-500 overflow-hidden">
+      {/* The Main Long Video Container */}
+      <div 
+        ref={containerRef}
+        className="absolute inset-0 z-0 bg-black flex items-center justify-center cursor-pointer"
+        onClick={() => {
+            setShowControls(!showControls);
+            // Hide controls after 3 seconds of inactivity
+            if (!showControls) setTimeout(() => setShowControls(false), 3000);
+        }}
+      >
+        {isVideo ? (
+            <video 
+              ref={videoRef} 
+              src={post.mediaUrl} 
+              className="h-full w-full object-contain" 
+              playsInline preload="metadata"
+              muted={isMuted}
+              onWaiting={() => setIsBuffering(true)} 
+              onPlaying={() => { setIsBuffering(false); setIsPlaying(true); }}
+              onPause={() => setIsPlaying(false)}
+              controls={false}
+              loop
+            />
+        ) : (
+            <img src={post.mediaUrl} alt="" className="h-full w-full object-contain" />
         )}
-        <DropdownMenu>
+
+        {/* Buffering Overlay */}
+        {isBuffering && (
+            <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                <Loader2 className="w-12 h-12 text-primary animate-spin" />
+            </div>
+        )}
+
+        {/* Center Play/Pause Indicator */}
+        {!isPlaying && !isBuffering && (
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                <div className="bg-black/40 p-6 rounded-full backdrop-blur-sm border border-white/10 scale-110">
+                    <Play size={48} className="text-white fill-white ml-2" />
+                </div>
+            </div>
+        )}
+      </div>
+
+      {/* Side Action Buttons (Insta Style) */}
+      <div className="absolute bottom-32 right-4 z-30 flex flex-col items-center gap-6">
+          <div className="flex flex-col items-center gap-1.5">
+             <button onClick={handleLikeToggle} className="p-3 bg-black/20 backdrop-blur-md rounded-full border border-white/10 active:scale-150 transition-all">
+                <Heart className={cn("h-7 w-7", isLiked ? "fill-primary text-primary" : "text-white")} />
+             </button>
+             <span className="text-[10px] font-black text-white drop-shadow-md">{localLikeCount}</span>
+          </div>
+
+          <div className="flex flex-col items-center gap-1.5">
+             <Sheet open={isCommentSheetOpen} onOpenChange={setIsCommentSheetOpen}>
+                <SheetTrigger asChild>
+                    <button className="p-3 bg-black/20 backdrop-blur-md rounded-full border border-white/10 active:scale-125 transition-all">
+                        <MessageCircle className="h-7 w-7 text-white" />
+                    </button>
+                </SheetTrigger>
+                <SheetContent side="bottom" className="h-[70vh] p-0 rounded-t-[3rem] bg-background border-none z-[1100]">
+                    <SheetHeader className="sr-only"><SheetTitle>Comments</SheetTitle></SheetHeader>
+                    <CommentSection postId={post.id} postOwnerId={post.userId} />
+                </SheetContent>
+             </Sheet>
+             <span className="text-[10px] font-black text-white drop-shadow-md">{post.commentCount}</span>
+          </div>
+
+          <button 
+            onClick={() => { navigator.clipboard.writeText(`https://asnap.vercel.app/profile/${post.userId}`); toast({ title: "Link Copied! 🔗" }); }} 
+            className="p-3 bg-black/20 backdrop-blur-md rounded-full border border-white/10 active:scale-110 transition-transform"
+          >
+            <Share2 className="h-6 w-6 text-white" />
+          </button>
+
+          <DropdownMenu>
             <DropdownMenuTrigger asChild>
-                <button className="p-2 text-muted-foreground hover:text-white transition-colors"><MoreVertical size={20} /></button>
+                <button className="p-3 bg-black/20 backdrop-blur-md rounded-full border border-white/10 active:scale-110 transition-transform">
+                    <MoreVertical size={24} className="text-white" />
+                </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="bg-secondary text-white border-white/5 rounded-2xl min-w-[180px] z-[1001] shadow-2xl">
                 {(isOwnPost || isCurrentUserAdmin) && (
@@ -261,138 +293,45 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
                     <BadgeCheck className="h-4 w-4 mr-2" /> Report
                 </DropdownMenuItem>
             </DropdownMenuContent>
-        </DropdownMenu>
+          </DropdownMenu>
       </div>
 
-      <div 
-        ref={containerRef}
-        className={cn(
-          "relative w-full aspect-video bg-black overflow-hidden group cursor-pointer shadow-2xl transition-all duration-300",
-          isFocused && !isFullscreen && "rounded-2xl"
-        )}
-        onClick={() => setShowControls(!showControls)}
-      >
-        {isVideo ? (
-            <video 
-              ref={videoRef} 
-              src={post.mediaUrl} 
-              className="w-full h-full object-contain" 
-              playsInline preload="metadata"
-              muted={isMuted}
-              onWaiting={() => setIsBuffering(true)} 
-              onPlaying={() => { setIsBuffering(false); setIsPlaying(true); }}
-              onPause={() => setIsPlaying(false)}
-              controls={false}
-              loop
-            />
-        ) : (
-            <img src={post.mediaUrl} alt="" className="w-full h-full object-contain" />
-        )}
-        
-        <div className={cn(
-            "absolute inset-0 flex flex-col justify-between transition-opacity duration-300 bg-black/50 z-20",
-            showControls || !isPlaying ? "opacity-100" : "opacity-0"
-        )}>
-            <div className="p-4 flex justify-between items-start bg-gradient-to-b from-black/80 to-transparent">
-                <div className="flex-1 pr-10">
-                   <h3 className="text-sm font-bold text-white truncate max-w-[250px]">{post.caption}</h3>
-                   <p className="text-[10px] text-white/60 font-medium">@{author?.username}</p>
-                </div>
-            </div>
-
-            <div className="flex items-center justify-center gap-8 md:gap-16">
-                <button onClick={(e) => skipTime(-10, e)} className="p-2 text-white hover:scale-110 transition-transform flex flex-col items-center gap-1">
-                    <SkipBack size={24} className="fill-white" />
-                    <span className="text-[8px] font-black uppercase">-10s</span>
-                </button>
-                
-                <button onClick={togglePlay} className="bg-white/10 p-4 rounded-full backdrop-blur-md border border-white/20 active:scale-90 transition-transform">
-                    {isBuffering ? (
-                        <Loader2 className="w-8 h-8 text-white animate-spin" />
-                    ) : (
-                        isPlaying ? <Pause size={32} className="text-white fill-white" /> : <Play size={32} className="text-white fill-white ml-1" />
-                    )}
-                </button>
-
-                <button onClick={(e) => skipTime(10, e)} className="p-2 text-white hover:scale-110 transition-transform flex flex-col items-center gap-1">
-                    <SkipForward size={24} className="fill-white" />
-                    <span className="text-[8px] font-black uppercase">+10s</span>
-                </button>
-            </div>
-
-            <div className="p-4 bg-gradient-to-t from-black/90 via-black/40 to-transparent flex flex-col gap-2">
-                <div className="flex items-center justify-between text-white text-[10px] font-bold px-1">
-                    <div className="flex items-center gap-2">
-                        <span>{formatTime(currentTime)} / {formatTime(duration)}</span>
+      {/* Bottom Info Overlay */}
+      <div className="absolute bottom-0 left-0 right-0 z-20 p-6 pt-20 bg-gradient-to-t from-black via-black/40 to-transparent">
+          <div className="max-w-lg mx-auto space-y-4">
+              <Link href={`/profile/${post.userId}`} className="flex items-center gap-3 w-fit">
+                <Avatar className="h-10 w-10 border-2 border-white/20 shadow-xl">
+                    <AvatarImage src={author?.profileImageUrl} className="object-cover" />
+                    <AvatarFallback className="font-black bg-secondary uppercase text-[10px]">{author?.username?.[0]}</AvatarFallback>
+                </Avatar>
+                <div>
+                    <div className="flex items-center gap-1.5">
+                        <p className="font-black text-sm text-white drop-shadow-md">@{author?.username}</p>
+                        {isProfileAdmin && <BadgeCheck className="h-3.5 w-3.5 text-blue-400" />}
                     </div>
-                    <div className="flex items-center gap-4">
-                         <button onClick={(e) => { e.stopPropagation(); setIsMuted(!isMuted); }} className="hover:scale-110 transition-transform">
-                            {isMuted ? <VolumeX size={18} /> : <Volume2 size={18} />}
-                        </button>
-                        <button onClick={handleFullScreenToggle} className="hover:scale-110 transition-transform">
-                            {isFullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
-                        </button>
-                    </div>
+                    <p className="text-[9px] text-white/60 font-black uppercase tracking-widest">A.snap Premium</p>
                 </div>
-                
-                <div className="relative h-4 flex items-center group/seek">
-                    <input 
-                        type="range" 
-                        min="0" 
-                        max={duration || 0} 
-                        value={currentTime} 
-                        onChange={handleSeek}
-                        onClick={(e) => e.stopPropagation()}
-                        className="video-seek-bar z-30"
-                    />
-                    <div className="absolute left-0 top-1/2 -translate-y-1/2 h-1 bg-red-600 rounded-full z-20 pointer-events-none" style={{ width: `${progressPercent}%` }} />
-                </div>
-            </div>
-        </div>
-      </div>
+              </Link>
 
-      <div className={cn("px-4 py-4 space-y-4", isFocused && "bg-secondary/10 rounded-b-2xl")}>
-        <div className="flex items-center justify-between">
-            <div className="flex items-center gap-6">
-                <button onClick={handleLikeToggle} className="flex items-center gap-2 group transition-all active:scale-125">
-                    <div className={cn("p-2 rounded-full transition-colors", isLiked ? "bg-primary/10" : "bg-white/5")}>
-                        <Heart className={cn("h-6 w-6 transition-all", isLiked ? "fill-primary text-primary" : "text-white")} />
+              <div className="space-y-1 max-w-[85%]">
+                 <p className="text-sm font-medium text-white drop-shadow-md leading-relaxed line-clamp-3">
+                    {post.caption}
+                 </p>
+                 <div className="flex items-center gap-2">
+                    <div className="bg-white/10 backdrop-blur-md px-2 py-0.5 rounded-full border border-white/5 flex items-center gap-1.5">
+                        <div className="w-1.5 h-1.5 bg-green-500 rounded-full animate-pulse" />
+                        <span className="text-[9px] font-black uppercase text-white/80">{post.viewCount || 0} Views</span>
                     </div>
-                    <span className={cn("text-xs font-black", isLiked ? "text-primary" : "text-white")}>{localLikeCount}</span>
-                </button>
+                 </div>
+              </div>
 
-                <Sheet open={isCommentSheetOpen} onOpenChange={setIsCommentSheetOpen}>
-                    <SheetTrigger asChild>
-                        <button className="flex items-center gap-2">
-                            <div className="p-2 bg-white/5 rounded-full">
-                                <MessageCircle className="h-6 w-6 text-white" />
-                            </div>
-                            <span className="text-xs font-black text-white">{post.commentCount}</span>
-                        </button>
-                    </SheetTrigger>
-                    <SheetContent side="bottom" className="h-[75vh] p-0 rounded-t-[3rem] bg-background border-none z-[1100]">
-                        <SheetHeader className="sr-only"><SheetTitle>Comments</SheetTitle></SheetHeader>
-                        <CommentSection postId={post.id} postOwnerId={post.userId} />
-                    </SheetContent>
-                </Sheet>
-
-                <button onClick={() => { navigator.clipboard.writeText(`https://asnap.vercel.app/profile/${post.userId}`); toast({ title: "Link Copied! 🔗" }); }} className="p-2 bg-white/5 rounded-full active:scale-110 transition-transform">
-                    <Share2 className="h-5 w-5 text-white" />
-                </button>
-            </div>
-            <div className="bg-secondary/50 px-3 py-1.5 rounded-full border border-white/5">
-                <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest">
-                    {post.viewCount || 0} Views
-                </p>
-            </div>
-        </div>
-
-        <div className="space-y-1.5 bg-secondary/20 p-4 rounded-2xl border border-white/5">
-            <p className="text-sm font-medium text-white/90 leading-relaxed">
-                <span className="font-black text-primary mr-2 uppercase">@{author?.username}</span>
-                {post.caption}
-            </p>
-        </div>
+              {/* Minimal Seek Bar */}
+              <div className="pt-2">
+                  <div className="h-1 w-full bg-white/20 rounded-full overflow-hidden">
+                      <div className="h-full bg-primary transition-all duration-100 ease-linear" style={{ width: `${progressPercent}%` }} />
+                  </div>
+              </div>
+          </div>
       </div>
 
       <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
@@ -402,7 +341,7 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
             </AlertDialogHeader>
             <div className="py-4 text-center">
                 <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest leading-relaxed">
-                    Bhai, kya aap waqai ise hatana chahte hain? Ye hamesha ke liye gayab ho jayegi.
+                    Bhai, kya aap waqai ise hatana chahte hain?
                 </p>
             </div>
             <AlertDialogFooter className="flex-col sm:flex-col gap-3 mt-4">
