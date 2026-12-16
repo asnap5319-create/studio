@@ -15,7 +15,8 @@ import { Progress } from '@/components/ui/progress';
 
 /**
  * Cloudinary Configuration
- * Using the confirmed credentials: asnap / asnap.upload
+ * Cloud Name: asnap
+ * Preset: asnap.upload (Unsigned)
  */
 const CLOUD_NAME = "asnap"; 
 const UPLOAD_PRESET = "asnap.upload";
@@ -50,18 +51,17 @@ export default function CreatePostPage() {
   };
 
   /**
-   * Simple Upload (For files under 15MB)
+   * Simple Upload (For files under 15MB or fallback)
    */
   const uploadSimple = async (fileToUpload: File) => {
     const formData = new FormData();
     // Order matters for Cloudinary unsigned uploads
     formData.append('upload_preset', UPLOAD_PRESET);
-    formData.append('cloud_name', CLOUD_NAME);
     formData.append('file', fileToUpload); // File MUST be last
     
     setUploadStatus("Uploading...");
     
-    const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`, {
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`, {
       method: 'POST',
       body: formData,
     });
@@ -76,8 +76,8 @@ export default function CreatePostPage() {
   };
 
   /**
-   * Mega-Engine Chunked Upload v15.0
-   * Fixed "Unknown API key" by strictly placing 'file' at the end of FormData.
+   * Mega-Engine Chunked Upload v16.0
+   * Fixed "Unknown API key" by removing cloud_name from body and placing 'file' at the end.
    */
   const uploadLargeFile = async (fileToUpload: File) => {
     const chunkSize = 10 * 1024 * 1024; // 10MB Chunks
@@ -92,16 +92,18 @@ export default function CreatePostPage() {
       const chunk = fileToUpload.slice(start, end);
 
       const formData = new FormData();
-      // IMPORTANT: Parameters must come BEFORE the file chunk
+      /**
+       * CRITICAL: For unsigned chunked uploads, only send upload_preset in body.
+       * Sending cloud_name in body often triggers "Unknown API key" error.
+       */
       formData.append('upload_preset', UPLOAD_PRESET);
-      formData.append('cloud_name', CLOUD_NAME);
-      formData.append('file', chunk); // File/Chunk MUST be the last field appended
+      formData.append('file', chunk); // File/Chunk MUST be the last field
       
       const contentRange = `bytes ${start}-${end - 1}/${fileToUpload.size}`;
       
       setUploadStatus(`Uploading Part ${i + 1} of ${totalChunks}...`);
       
-      const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`, {
+      const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`, {
         method: 'POST',
         body: formData,
         headers: {
@@ -114,9 +116,9 @@ export default function CreatePostPage() {
         const errorText = await response.text();
         console.error("Cloudinary Chunk Error Detail:", errorText);
 
-        // Failover if specific errors occur
-        if (errorText.includes("disabled") || errorText.includes("key") || response.status === 400) {
-          setUploadStatus("Retrying with standard mode...");
+        // Failover logic
+        if (errorText.includes("key") || errorText.includes("API") || response.status === 400) {
+          setUploadStatus("Retrying with simple mode...");
           return await uploadSimple(fileToUpload);
         }
         throw new Error(errorText || `HTTP ${response.status}`);
@@ -138,7 +140,7 @@ export default function CreatePostPage() {
     setIsUploading(true);
     setUploadProgress(0);
     setErrorHint(null);
-    setUploadStatus('Syncing with cloud...');
+    setUploadStatus('Connecting to cloud...');
 
     try {
       let uploadResult = null;
@@ -176,11 +178,11 @@ export default function CreatePostPage() {
       const msg = error.message || "";
       
       if (msg.includes("key") || msg.includes("API")) {
-        setErrorHint("Cloud Name 'asnap' correct hai par parameter order issue hai. Engine v15 apply kiya gaya hai.");
+        setErrorHint("Cloudinary ko lag raha hai aap Signed upload kar rahe hain. Engine v16 ne cloud_name body se hata diya hai.");
       } else if (msg.includes("preset")) {
-        setErrorHint("Upload Preset 'asnap.upload' check karein Dashboard mein.");
+        setErrorHint("Upload Preset 'asnap.upload' dashboard mein check karein.");
       } else {
-        setErrorHint("Network issue ya Cloudinary limit cross ho gayi hai.");
+        setErrorHint("Network issue ya Cloudinary settings check karein अभिषेक भाई।");
       }
 
       toast({ 
