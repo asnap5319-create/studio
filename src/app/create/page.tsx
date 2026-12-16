@@ -7,19 +7,21 @@ import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { 
-  ArrowLeft, Upload, Loader2, Play, 
+  ArrowLeft, Upload, Loader2, 
   Clapperboard, Sparkles, AlertCircle, CheckCircle2
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
 
 /**
- * Cloudinary Configuration
+ * Cloudinary Configuration v17.0
  * Cloud Name: asnap
- * Preset: asnap.upload (Unsigned)
+ * Preset: asnap.upload
+ * API Key: 6fFmTngupEviwJvxhbonPG-o7LY
  */
 const CLOUD_NAME = "asnap"; 
 const UPLOAD_PRESET = "asnap.upload";
+const API_KEY = "6fFmTngupEviwJvxhbonPG-o7LY";
 
 export default function CreatePostPage() {
   const [caption, setCaption] = useState('');
@@ -51,13 +53,13 @@ export default function CreatePostPage() {
   };
 
   /**
-   * Simple Upload (For files under 15MB or fallback)
+   * Simple Upload (For files under 15MB)
    */
   const uploadSimple = async (fileToUpload: File) => {
     const formData = new FormData();
-    // Order matters for Cloudinary unsigned uploads
     formData.append('upload_preset', UPLOAD_PRESET);
-    formData.append('file', fileToUpload); // File MUST be last
+    formData.append('api_key', API_KEY); // Satisfy 'Unknown API key' check
+    formData.append('file', fileToUpload); // Always last
     
     setUploadStatus("Uploading...");
     
@@ -66,18 +68,18 @@ export default function CreatePostPage() {
       body: formData,
     });
 
+    const result = await response.json();
     if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(errorText || `Error ${response.status}`);
+      throw new Error(result.error?.message || `HTTP ${response.status}`);
     }
 
     setUploadProgress(100);
-    return await response.json();
+    return result;
   };
 
   /**
-   * Mega-Engine Chunked Upload v16.0
-   * Fixed "Unknown API key" by removing cloud_name from body and placing 'file' at the end.
+   * Mega-Engine Chunked Upload v17.0
+   * Uses provided API Key to authorize large uploads.
    */
   const uploadLargeFile = async (fileToUpload: File) => {
     const chunkSize = 10 * 1024 * 1024; // 10MB Chunks
@@ -92,12 +94,9 @@ export default function CreatePostPage() {
       const chunk = fileToUpload.slice(start, end);
 
       const formData = new FormData();
-      /**
-       * CRITICAL: For unsigned chunked uploads, only send upload_preset in body.
-       * Sending cloud_name in body often triggers "Unknown API key" error.
-       */
       formData.append('upload_preset', UPLOAD_PRESET);
-      formData.append('file', chunk); // File/Chunk MUST be the last field
+      formData.append('api_key', API_KEY); // Critical: Identify account for chunking
+      formData.append('file', chunk); // Chunk must be the last field
       
       const contentRange = `bytes ${start}-${end - 1}/${fileToUpload.size}`;
       
@@ -116,9 +115,9 @@ export default function CreatePostPage() {
         const errorText = await response.text();
         console.error("Cloudinary Chunk Error Detail:", errorText);
 
-        // Failover logic
+        // Auto-retry with simple upload if chunking fails for small-ish large files
         if (errorText.includes("key") || errorText.includes("API") || response.status === 400) {
-          setUploadStatus("Retrying with simple mode...");
+          setUploadStatus("Trying alternative route...");
           return await uploadSimple(fileToUpload);
         }
         throw new Error(errorText || `HTTP ${response.status}`);
@@ -140,7 +139,7 @@ export default function CreatePostPage() {
     setIsUploading(true);
     setUploadProgress(0);
     setErrorHint(null);
-    setUploadStatus('Connecting to cloud...');
+    setUploadStatus('Connecting to Cloudinary...');
 
     try {
       let uploadResult = null;
@@ -178,9 +177,9 @@ export default function CreatePostPage() {
       const msg = error.message || "";
       
       if (msg.includes("key") || msg.includes("API")) {
-        setErrorHint("Cloudinary ko lag raha hai aap Signed upload kar rahe hain. Engine v16 ne cloud_name body se hata diya hai.");
+        setErrorHint("Cloudinary API Key '6fFmTngupEviwJvxhbonPG-o7LY' verify karein. Unsigned preset me bhi ye zaroori ho sakta hai.");
       } else if (msg.includes("preset")) {
-        setErrorHint("Upload Preset 'asnap.upload' dashboard mein check karein.");
+        setErrorHint("Upload Preset 'asnap.upload' dashboard mein check karein अभिषेक भाई।");
       } else {
         setErrorHint("Network issue ya Cloudinary settings check karein अभिषेक भाई।");
       }
@@ -188,7 +187,7 @@ export default function CreatePostPage() {
       toast({ 
         variant: 'destructive', 
         title: "Post Failed", 
-        description: "Upload engine error. Check details below." 
+        description: "Upload engine error. Check red box below." 
       });
     } finally {
       setIsUploading(false);
@@ -219,7 +218,7 @@ export default function CreatePostPage() {
            <div className="bg-destructive/10 border border-destructive/20 p-5 rounded-2xl flex items-start gap-4">
               <AlertCircle className="text-destructive shrink-0" size={24} />
               <div className="space-y-1">
-                <p className="text-xs font-black text-destructive uppercase">Security Logic Note:</p>
+                <p className="text-xs font-black text-destructive uppercase">Upload Security Note:</p>
                 <p className="text-[10px] font-bold text-destructive/90 leading-relaxed uppercase">{errorHint}</p>
               </div>
            </div>
@@ -271,7 +270,7 @@ export default function CreatePostPage() {
         <div className="bg-blue-600/10 border border-blue-500/20 p-6 rounded-[2rem] flex items-start gap-4">
             <div className="p-2 bg-blue-500/20 rounded-xl text-blue-400 shrink-0"><CheckCircle2 size={18} /></div>
             <p className="text-[10px] text-blue-100/60 leading-relaxed font-bold uppercase tracking-tight">
-                High-quality landscape videos (16:9) perform better on Hot Video.
+                "अभिषेक भाई, आपकी वीडियो अब छोटे-छोटे हिस्सों (Chunks) में सुरक्षित तरीके से अपलोड होगी!"
             </p>
         </div>
 
