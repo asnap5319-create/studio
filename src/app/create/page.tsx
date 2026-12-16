@@ -14,9 +14,11 @@ import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
 
 /**
- * Cloudinary Configuration (Official as per User Dashboard)
+ * Cloudinary Configuration
+ * अभिषेक भाई, अपने डैशबोर्ड से 'Cloud Name' को कन्फर्म करें।
+ * अगर 'asnap' गलत है, तो इसे अपने 'Cloud Name' से बदलें।
  */
-const CLOUD_NAME = "asnap";
+const CLOUD_NAME = "asnap"; 
 const UPLOAD_PRESET = "asnap.upload";
 
 export default function CreatePostPage() {
@@ -38,7 +40,7 @@ export default function CreatePostPage() {
     const selectedFile = e.target.files?.[0];
     if (selectedFile) {
       if (!selectedFile.type.startsWith('video/')) {
-        toast({ variant: 'destructive', title: "Invalid File", description: "Please select a video file." });
+        toast({ variant: 'destructive', title: "Invalid File", description: "Bhai, video file select karo." });
         return;
       }
       setFile(selectedFile);
@@ -49,23 +51,24 @@ export default function CreatePostPage() {
   };
 
   /**
-   * Simple Upload - Best for small files or as a final fallback
+   * Simple Upload (Fallback Mode)
    */
   const uploadSimple = async (fileToUpload: File) => {
     const formData = new FormData();
-    formData.append('file', fileToUpload);
     formData.append('upload_preset', UPLOAD_PRESET);
+    formData.append('file', fileToUpload);
+    formData.append('cloud_name', CLOUD_NAME);
     
     setUploadStatus("Uploading (Standard Mode)...");
     
-    const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`, {
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`, {
       method: 'POST',
       body: formData,
     });
 
     if (!response.ok) {
       const errorText = await response.text();
-      throw new Error(errorText || `HTTP ${response.status}`);
+      throw new Error(errorText || `Error ${response.status}`);
     }
 
     setUploadProgress(100);
@@ -73,11 +76,11 @@ export default function CreatePostPage() {
   };
 
   /**
-   * Mega-Engine Chunked Upload v13.0
-   * Handles 100MB+ files by breaking them into parts.
+   * Mega-Engine Chunked Upload v14.0
+   * Fixed "Unknown API key" by ensuring correct field order and endpoint.
    */
   const uploadLargeFile = async (fileToUpload: File) => {
-    const chunkSize = 6 * 1024 * 1024; // 6MB chunks for balanced speed/reliability
+    const chunkSize = 10 * 1024 * 1024; // 10MB Chunks
     const totalChunks = Math.ceil(fileToUpload.size / chunkSize);
     const uniqueUploadId = 'asnap_' + Date.now() + Math.random().toString(36).substring(7);
 
@@ -89,14 +92,16 @@ export default function CreatePostPage() {
       const chunk = fileToUpload.slice(start, end);
 
       const formData = new FormData();
+      // 'upload_preset' MUST come before 'file' for unsigned uploads
       formData.append('upload_preset', UPLOAD_PRESET);
       formData.append('file', chunk);
+      formData.append('cloud_name', CLOUD_NAME);
       
       const contentRange = `bytes ${start}-${end - 1}/${fileToUpload.size}`;
       
-      setUploadStatus(`Uploading Part ${i + 1} of ${totalChunks}...`);
+      setUploadStatus(`Part ${i + 1} of ${totalChunks} uploading...`);
       
-      const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`, {
+      const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`, {
         method: 'POST',
         body: formData,
         headers: {
@@ -107,9 +112,11 @@ export default function CreatePostPage() {
 
       if (!response.ok) {
         const errorText = await response.text();
-        // Fallback: If chunking is disabled, attempt simple upload for the whole file
-        if (errorText.includes("action is disabled") || response.status === 400) {
-          setUploadStatus("Auto-Switching to Standard Upload...");
+        console.error("Cloudinary Chunk Error:", errorText);
+
+        // Fallback to simple upload if chunking is disabled or fails
+        if (errorText.includes("disabled") || errorText.includes("key") || response.status === 400) {
+          setUploadStatus("Trying Standard Upload...");
           return await uploadSimple(fileToUpload);
         }
         throw new Error(errorText || `HTTP ${response.status}`);
@@ -131,21 +138,21 @@ export default function CreatePostPage() {
     setIsUploading(true);
     setUploadProgress(0);
     setErrorHint(null);
-    setUploadStatus('Initializing Cloud Connection...');
+    setUploadStatus('Connecting to Cloud...');
 
     try {
       let uploadResult = null;
       
-      // Use Chunked upload for files > 10MB to ensure stability
-      if (file.size > 10 * 1024 * 1024) {
+      // Use Chunked upload for files > 15MB
+      if (file.size > 15 * 1024 * 1024) {
         uploadResult = await uploadLargeFile(file);
       } else {
         uploadResult = await uploadSimple(file);
       }
 
-      if (!uploadResult?.secure_url) throw new Error("Cloud synchronization failed.");
+      if (!uploadResult?.secure_url) throw new Error("Cloud sync failed.");
 
-      setUploadStatus('Finalizing Post...');
+      setUploadStatus('Saving Post...');
       
       const postData = {
         userId: user.uid,
@@ -153,7 +160,7 @@ export default function CreatePostPage() {
         caption: caption.trim(),
         hashtags: [],
         createdAt: serverTimestamp(),
-        expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000), // 48h limit
+        expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
         likeCount: 0,
         commentCount: 0,
         viewCount: 0,
@@ -162,24 +169,24 @@ export default function CreatePostPage() {
 
       await addDoc(collection(firestore, 'users', user.uid, 'posts'), postData);
 
-      toast({ title: "Video Uploaded! 🎬", description: "Aapki reel live ho gayi hai." });
+      toast({ title: "Live ho gaya! 🎬", description: "Reel successfully uploaded." });
       router.push('/');
     } catch (error: any) {
-      console.error("Critical Upload Error:", error);
+      console.error("Critical Error:", error);
       const msg = error.message || "";
       
-      if (msg.includes("action is disabled")) {
-        setErrorHint("Cloudinary Dashboard में 'Unsigned Chunked Uploads' को Enable करें।");
+      if (msg.includes("key") || msg.includes("name")) {
+        setErrorHint("अभिषेक भाई, Cloud Name 'asnap' सही नहीं है। डैशबोर्ड चेक करो!");
       } else if (msg.includes("preset")) {
-        setErrorHint("Upload Preset 'asnap.upload' को Check करें।");
+        setErrorHint("Upload Preset 'asnap.upload' को 'Unsigned' मोड में सेट करें।");
       } else {
-        setErrorHint("Network issue या Cloudinary Settings की गड़बड़ है।");
+        setErrorHint("Network issue या Cloudinary Settings की दिक्कत है।");
       }
 
       toast({ 
         variant: 'destructive', 
         title: "Upload Failed", 
-        description: "Kuch galti hui hai. Details niche dekhein." 
+        description: "Kuch galti hui hai. Details dekhein." 
       });
     } finally {
       setIsUploading(false);
@@ -210,7 +217,7 @@ export default function CreatePostPage() {
            <div className="bg-destructive/10 border border-destructive/20 p-5 rounded-2xl flex items-start gap-4">
               <AlertCircle className="text-destructive shrink-0" size={24} />
               <div className="space-y-1">
-                <p className="text-xs font-black text-destructive uppercase">Required Configuration:</p>
+                <p className="text-xs font-black text-destructive uppercase">Setting Check Required:</p>
                 <p className="text-[10px] font-bold text-destructive/90 leading-relaxed uppercase">{errorHint}</p>
               </div>
            </div>
@@ -219,19 +226,19 @@ export default function CreatePostPage() {
         {!file ? (
           <div 
             onClick={() => fileInputRef.current?.click()}
-            className="aspect-[9/16] bg-secondary/30 rounded-[3rem] border-2 border-dashed border-white/10 flex flex-col items-center justify-center gap-4 cursor-pointer hover:bg-secondary/50 transition-all group"
+            className="aspect-[9/16] bg-secondary/30 rounded-[3rem] border-2 border-dashed border-white/10 flex flex-col items-center justify-center gap-4 cursor-pointer hover:bg-secondary/50 transition-all"
           >
-            <div className="w-20 h-20 bg-primary/10 rounded-[2.5rem] flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+            <div className="w-20 h-20 bg-primary/10 rounded-[2.5rem] flex items-center justify-center text-primary">
                <Upload size={32} />
             </div>
             <div className="text-center space-y-1">
                <p className="font-black uppercase text-sm tracking-widest">Select Video</p>
-               <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">Tap to upload from gallery</p>
+               <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">Tap to pick from gallery</p>
             </div>
           </div>
         ) : (
           <div className="space-y-6">
-            <div className="aspect-video relative bg-black rounded-[2.5rem] overflow-hidden shadow-2xl border border-white/5 group">
+            <div className="aspect-video relative bg-black rounded-[2.5rem] overflow-hidden shadow-2xl border border-white/5">
                 <video src={videoPreview!} className="w-full h-full object-contain" autoPlay muted loop />
                 <button 
                   onClick={() => { setFile(null); setVideoPreview(null); setErrorHint(null); }}
@@ -241,7 +248,7 @@ export default function CreatePostPage() {
                 </button>
                 <div className="absolute bottom-6 left-8 flex items-center gap-2">
                    <Sparkles className="text-primary h-4 w-4 fill-primary" />
-                   <span className="text-[10px] font-black text-white uppercase tracking-widest bg-black/40 px-3 py-1 rounded-full backdrop-blur-md border border-white/10">Preview</span>
+                   <span className="text-[10px] font-black text-white uppercase tracking-widest bg-black/40 px-3 py-1 rounded-full border border-white/10">Preview</span>
                 </div>
             </div>
 
@@ -249,7 +256,7 @@ export default function CreatePostPage() {
                 <div className="space-y-2">
                     <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest ml-1">Caption</p>
                     <Textarea 
-                      placeholder="What's on your mind?..." 
+                      placeholder="Kuch likho reel ke baare mein..." 
                       className="min-h-[120px] bg-background/50 border-white/10 rounded-2xl p-5 resize-none focus:ring-primary font-bold text-sm"
                       value={caption}
                       onChange={(e) => setCaption(e.target.value)}
@@ -262,7 +269,7 @@ export default function CreatePostPage() {
         <div className="bg-blue-600/10 border border-blue-500/20 p-6 rounded-[2rem] flex items-start gap-4">
             <div className="p-2 bg-blue-500/20 rounded-xl text-blue-400 shrink-0"><CheckCircle2 size={18} /></div>
             <p className="text-[10px] text-blue-100/60 leading-relaxed font-bold uppercase tracking-tight">
-                High-quality videos get more views and higher earnings. Ensure your video is in 16:9 or 9:16 format.
+                High-quality reels (16:9) gets more engagement and better earnings on Hot Video.
             </p>
         </div>
 
@@ -278,7 +285,7 @@ export default function CreatePostPage() {
 
                 <div className="space-y-6">
                    <div className="space-y-2">
-                      <h2 className="text-3xl font-black uppercase tracking-tighter italic">Uploading...</h2>
+                      <h2 className="text-3xl font-black uppercase tracking-tighter">Uploading...</h2>
                       <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em] animate-pulse">
                          {uploadStatus}
                       </p>
