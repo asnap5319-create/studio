@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { Avatar, AvatarFallback, AvatarImage } from './ui/avatar';
 import { 
   Heart, MessageCircle, BadgeCheck, Loader2, MoreVertical, 
-  Trash2, Play, Pause, Share2, Volume2, VolumeX
+  Trash2, Play, Pause, Share2, AlertCircle
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
@@ -49,12 +49,14 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [isLiking, setIsLiking] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [hasError, setHasError] = useState(false);
   const [localLikeCount, setLocalLikeCount] = useState(post.likeCount || 0);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [showControls, setShowControls] = useState(false);
 
   const isVideo = useMemo(() => {
+    if (!post.mediaUrl) return false;
     if (post.mediaType === 'video') return true;
     return post.mediaUrl.includes('/video/upload/') || post.mediaUrl.match(/\.(mp4|mov|webm|mkv|avi|ogg)$/i) !== null;
   }, [post.mediaType, post.mediaUrl]);
@@ -72,17 +74,22 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || !isVideo) return;
 
     const handleTimeUpdate = () => setCurrentTime(video.currentTime);
     const handleDurationChange = () => setDuration(video.duration);
+    const handleError = () => {
+        console.warn("Video failed to load:", post.mediaUrl);
+        setHasError(true);
+    };
     
     video.addEventListener('timeupdate', handleTimeUpdate);
     video.addEventListener('durationchange', handleDurationChange);
+    video.addEventListener('error', handleError);
     
     if (isFocused) {
         const observer = new IntersectionObserver((entries) => {
-            if (entries[0].isIntersecting) {
+            if (entries[0].isIntersecting && !hasError) {
                 video.play().catch(() => {});
                 setIsPlaying(true);
                 trackView();
@@ -98,18 +105,19 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
     return () => {
       video.removeEventListener('timeupdate', handleTimeUpdate);
       video.removeEventListener('durationchange', handleDurationChange);
+      video.removeEventListener('error', handleError);
     };
-  }, [isFocused]);
+  }, [isFocused, isVideo, hasError, post.mediaUrl]);
 
   const togglePlay = (e?: React.MouseEvent) => {
     e?.stopPropagation();
-    if (!isVideo || !videoRef.current) return;
+    if (!isVideo || !videoRef.current || hasError) return;
     
     if (isPlaying) {
       videoRef.current.pause();
       setIsPlaying(false);
     } else {
-      videoRef.current.play();
+      videoRef.current.play().catch(() => {});
       setIsPlaying(true);
     }
     
@@ -127,12 +135,12 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
   };
 
   const trackView = async () => {
-    if (!firestore) return;
+    if (!firestore || !post.id || !post.userId) return;
     try {
         const postRef = doc(firestore, 'users', post.userId, 'posts', post.id);
         await updateDoc(postRef, { viewCount: increment(1) });
     } catch (err) {
-        console.warn("View Tracking Failed.");
+        // Silently fail view tracking
     }
   };
 
@@ -193,6 +201,9 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
     }
   };
 
+  // Skip rendering if no media URL
+  if (!post.mediaUrl) return null;
+
   return (
     <div className="h-full w-full bg-black relative select-none not-italic overflow-hidden">
       {/* Video Content */}
@@ -200,7 +211,12 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
         className="absolute inset-0 z-0 bg-black flex items-center justify-center cursor-pointer"
         onClick={togglePlay}
       >
-        {isVideo ? (
+        {hasError ? (
+            <div className="flex flex-col items-center gap-4 text-muted-foreground">
+                <AlertCircle size={48} className="opacity-20" />
+                <p className="text-[10px] font-black uppercase tracking-widest opacity-40">Source Error अभिषेक भाई</p>
+            </div>
+        ) : isVideo ? (
             <video 
               ref={videoRef} 
               src={post.mediaUrl} 
@@ -216,25 +232,27 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
         )}
 
         {/* Play/Pause/Buffering HUD */}
-        <div className={cn(
-            "absolute inset-0 flex items-center justify-center bg-black/20 transition-opacity duration-300",
-            (showControls || !isPlaying || isBuffering) ? "opacity-100" : "opacity-0"
-        )}>
-            {isBuffering ? (
-                <Loader2 className="w-16 h-16 text-white animate-spin" />
-            ) : !isPlaying ? (
-                <div className="bg-black/40 p-6 rounded-full backdrop-blur-sm border border-white/10 scale-125">
-                    <Play size={48} className="text-white fill-white ml-2" />
-                </div>
-            ) : showControls ? (
-                <div className="bg-black/40 p-6 rounded-full backdrop-blur-sm border border-white/10 scale-125">
-                    <Pause size={48} className="text-white fill-white" />
-                </div>
-            ) : null}
-        </div>
+        {!hasError && (
+            <div className={cn(
+                "absolute inset-0 flex items-center justify-center bg-black/20 transition-opacity duration-300",
+                (showControls || !isPlaying || isBuffering) ? "opacity-100" : "opacity-0"
+            )}>
+                {isBuffering ? (
+                    <Loader2 className="w-16 h-16 text-white animate-spin" />
+                ) : !isPlaying ? (
+                    <div className="bg-black/40 p-6 rounded-full backdrop-blur-sm border border-white/10 scale-125">
+                        <Play size={48} className="text-white fill-white ml-2" />
+                    </div>
+                ) : showControls ? (
+                    <div className="bg-black/40 p-6 rounded-full backdrop-blur-sm border border-white/10 scale-125">
+                        <Pause size={48} className="text-white fill-white" />
+                    </div>
+                ) : null}
+            </div>
+        )}
       </div>
 
-      {/* Side Actions (Insta/YouTube Shorts Style) */}
+      {/* Side Actions */}
       <div className="absolute bottom-32 right-4 z-30 flex flex-col items-center gap-6">
           <div className="flex flex-col items-center gap-1.5">
              <button onClick={handleLikeToggle} className="p-3 bg-black/20 backdrop-blur-md rounded-full border border-white/10 active:scale-150 transition-all">
@@ -325,6 +343,7 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
                         onChange={handleSeek}
                         onClick={(e) => e.stopPropagation()}
                         className="video-seek-bar w-full cursor-pointer accent-primary"
+                        disabled={hasError}
                       />
                   </div>
                   <span className="text-[9px] font-bold text-white/40 tabular-nums">

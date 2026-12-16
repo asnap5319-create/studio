@@ -8,7 +8,7 @@ import { Loader2, Clapperboard, Search, X, BadgeCheck } from 'lucide-react';
 import type { Post } from '@/models/post';
 import type { UserProfile } from '@/models/user';
 import { BottomNav } from '@/components/bottom-nav';
-import { Suspense, useState } from 'react';
+import { Suspense, useState, useMemo } from 'react';
 import Link from 'next/link';
 import { Input } from '@/components/ui/input';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -23,10 +23,16 @@ function HomeContent() {
 
   // Feed Query: All premium reels
   const feedQuery = useMemoFirebase(() => 
-    firestore ? query(collectionGroup(firestore, 'posts'), orderBy('createdAt', 'desc'), limit(50)) : null, 
+    firestore ? query(collectionGroup(firestore, 'posts'), orderBy('createdAt', 'desc'), limit(60)) : null, 
     [firestore]
   );
-  const { data: posts, isLoading } = useCollection<Post>(feedQuery);
+  const { data: rawPosts, isLoading } = useCollection<Post>(feedQuery);
+
+  // Filter out posts with empty mediaUrl to prevent "No supported sources" error
+  const posts = useMemo(() => {
+    if (!rawPosts) return [];
+    return rawPosts.filter(post => post.mediaUrl && post.mediaUrl.trim() !== '');
+  }, [rawPosts]);
 
   // Search Query
   const usersQuery = useMemoFirebase(() => {
