@@ -75,12 +75,12 @@ function CreatePostContent() {
       formData.append('upload_preset', uploadPreset);
       formData.append('cloud_name', cloudName);
       formData.append('resource_type', 'video');
-      // Crucial: file goes last
+      // Crucial for Cloudinary chunking: file must be LAST
       formData.append('file', chunk);
       
       const contentRange = `bytes ${start}-${end - 1}/${file.size}`;
       
-      setStatusMessage(`Mega Upload: Part ${chunkIndex + 1} of ${totalChunks}...`);
+      setStatusMessage(`Part ${chunkIndex + 1} of ${totalChunks}...`);
 
       let retryCount = 0;
       const maxRetries = 3;
@@ -108,10 +108,10 @@ function CreatePostContent() {
               text: errorText.substring(0, 200) 
             });
             
-            // Critical 100MB Limit Detection
+            // Critical 100MB Limit Detection (Status 413 or specific message)
             if (response.status === 413 || errorText.toLowerCase().includes("too large") || errorText.includes("104857600")) {
                 setErrorHint(true);
-                throw new Error("Server 100MB ke upar block kar raha hai. Dashboard check karein.");
+                throw new Error("Server 100MB ke upar block kar raha hai. Settings check karein.");
             }
             
             throw new Error(`Server rejected part ${chunkIndex + 1}`);
@@ -119,7 +119,7 @@ function CreatePostContent() {
 
           const result = await response.json();
           
-          uploadedBytes += chunk.size;
+          uploadedBytes += (end - start);
           const percent = Math.round((uploadedBytes / file.size) * 100);
           setUploadProgress(percent > 100 ? 100 : percent);
 
@@ -155,9 +155,9 @@ function CreatePostContent() {
             finalData = await uploadLargeFile(mediaFile);
         } else {
             const formData = new FormData();
-            formData.append('file', mediaFile);
             formData.append('upload_preset', "video_upload");
-            const res = await fetch(`https://api.cloudinary.com/v1_1/dipz5jsls/upload`, {
+            formData.append('file', mediaFile);
+            const res = await fetch(`https://api.cloudinary.com/v1_1/dipz5jsls/image/upload`, {
                 method: 'POST',
                 body: formData
             });
@@ -166,7 +166,7 @@ function CreatePostContent() {
         }
 
         if (!finalData || !finalData.secure_url) {
-            throw new Error("Could not get secure link from server.");
+            throw new Error("Server se response nahi mila.");
         }
 
         setStatusMessage("Saving to Hot Video Cloud...");
@@ -190,7 +190,7 @@ function CreatePostContent() {
             viewCount: 0
         });
 
-        toast({ title: "Mubarak Ho! 🎬", description: "Badi video upload हो गयी भाई!" });
+        toast({ title: "Mubarak Ho! 🎬", description: "Badi video upload ho gayi bhai!" });
         router.push('/');
     } catch (err: any) {
         console.error("Upload Error:", err);
@@ -275,7 +275,7 @@ function CreatePostContent() {
                              <h4 className="font-black uppercase text-xs">Admin Action Required</h4>
                          </div>
                          <p className="text-[10px] text-red-200/70 font-bold uppercase leading-relaxed">
-                            Cloudinary सर्वर 100MB के ऊपर की file को रोक रहा है। इसे ठीक करने के लिए: <br/>
+                            Cloudinary सर्वर 100MB के ऊपर की फाइल को रोक रहा है। इसे ठीक करने के लिए: <br/>
                             1. Cloudinary Settings &gt; Upload में जाएँ। <br/>
                             2. &apos;video_upload&apos; Preset एडिट करें। <br/>
                             3. &apos;Unsigned chunked uploads&apos; को ON कर दें और 100MB से ज़्यादा साइज़ सेट करें।
@@ -306,7 +306,7 @@ function CreatePostContent() {
                 <div className="space-y-1">
                     <p className="text-[10px] font-black uppercase text-green-200 tracking-tight">Ultra Engine Active</p>
                     <p className="text-[9px] text-green-100/60 leading-relaxed font-bold uppercase">
-                        नया अपलोड इंजन v5.5 अब ज़्यादा तेज़ है। बड़ी वीडियो भी अब बिना रुके चढ़ेगी!
+                        Naya upload engine ab zyada tez hai. Badi video bhi ab bina ruke chadhegi!
                     </p>
                 </div>
             </div>
@@ -331,4 +331,3 @@ export default function CreatePostPage() {
     </Suspense>
   );
 }
-
