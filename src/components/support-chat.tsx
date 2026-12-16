@@ -30,7 +30,7 @@ export function SupportChat({ userProfile, stats }: SupportChatProps) {
   const { firestore } = useFirebase();
   const { toast } = useToast();
   const [messages, setMessages] = useState<Message[]>([
-    { role: 'system', text: `नमस्ते ${userProfile?.name || 'दोस्त'}! Hot Video Help Center में आपका स्वागत है। आपको क्या दिक्कत आ रही है? यहाँ लिखें, हम आपकी मदद करेंगे।` }
+    { role: 'system', text: `नमस्ते अभिषेक भाई! Hot Video Help Center में आपका स्वागत है। आपको क्या दिक्कत आ रही है? यहाँ लिखें, हम आपकी मदद करेंगे।` }
   ]);
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -74,7 +74,7 @@ export function SupportChat({ userProfile, stats }: SupportChatProps) {
         setTimeout(() => {
             setMessages(prev => [...prev, { 
                 role: 'status', 
-                text: "Wait karo Aapka message Hot Video team ke paas ja rha hai bhai 5 se 6 ghante lag sakte hai. Admin aapki help jald hi karenge. ✅" 
+                text: "Wait करो अभिषेक भाई, आपका मैसेज Hot Video टीम के पास जा रहा है। 5 से 6 घंटे लग सकते हैं। एडमिन आपकी हेल्प जल्द ही करेंगे। ✅" 
             }]);
             setIsSent(true);
             setIsLoading(false);
@@ -82,7 +82,7 @@ export function SupportChat({ userProfile, stats }: SupportChatProps) {
       }
     } catch (dbError) {
       console.error("Failed to log support ticket:", dbError);
-      toast({ variant: 'destructive', title: "Error", description: "Message bhejne me dikkat hui. Phir koshish karein." });
+      toast({ variant: 'destructive', title: "Error", description: "Message bhejne me dikkat hui अभिषेक भाई। Phir koshish karein." });
       setIsLoading(false);
     }
   };
@@ -132,7 +132,7 @@ export function SupportChat({ userProfile, stats }: SupportChatProps) {
       <form onSubmit={handleSendMessage} className="p-4 border-t border-white/5 bg-background/80 backdrop-blur-md">
         <div className="flex gap-2">
           <Input 
-            placeholder={isSent ? "Message Sent! ✅" : "Apni problem yahan likhein..."} 
+            placeholder={isSent ? "Message Sent! ✅" : "अभिषेक भाई, अपनी समस्या यहाँ लिखें..."} 
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             disabled={isLoading || isSent}

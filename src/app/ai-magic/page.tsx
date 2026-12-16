@@ -31,7 +31,7 @@ export default function AiMagicPage() {
 
     const handleGenerate = async () => {
         if (!text.trim()) {
-            toast({ variant: 'destructive', title: "Kuchh likho bhai!", description: "AI ko batao ki photo ko kya bolna hai." });
+            toast({ variant: 'destructive', title: "Kuchh likho bhai!", description: "अभिषेक भाई, AI ko batao ki photo ko kya bolna hai." });
             return;
         }
 
@@ -44,7 +44,7 @@ export default function AiMagicPage() {
             toast({ title: "Voice Magic Done! ✨", description: "Aapki photo ki awaaz taiyar hai." });
         } catch (error) {
             console.error(error);
-            toast({ variant: 'destructive', title: "Error", description: "Awaaz banane me dikkat hui bhai." });
+            toast({ variant: 'destructive', title: "Error", description: "Awaaz banane me dikkat hui अभिषेक भाई।" });
         } finally {
             setIsGenerating(false);
         }
@@ -119,7 +119,7 @@ export default function AiMagicPage() {
                             <source src={audioUrl} type="audio/wav" />
                         </audio>
                         <p className="text-[10px] text-green-200/60 font-bold uppercase text-center">
-                            "Bhai, ye awaaz aap apni video editing me use kar sakte hain!"
+                            "अभिषेक भाई, ये आवाज़ आप अपनी वीडियो एडिटिंग में यूज़ कर सकते हैं!"
                         </p>
                     </div>
                 )}
@@ -129,7 +129,7 @@ export default function AiMagicPage() {
                         <Mic size={18} />
                     </div>
                     <p className="text-[11px] text-blue-100 leading-relaxed font-bold uppercase">
-                        "आप यहाँ कोई संदेश लिख सकते हैं और फोटो डालकर उसकी आवाज़ बनवा सकते हैं!"
+                        "अभिषेक भाई, आप यहाँ कोई संदेश लिख सकते हैं और फोटो डालकर उसकी आवाज़ बनवा सकते हैं!"
                     </p>
                 </div>
             </main>

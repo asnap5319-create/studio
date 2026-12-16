@@ -41,7 +41,7 @@ function CreatePostContent() {
       const isImage = file.type.startsWith('image/');
 
       if (!isImage && !isVideo) {
-        toast({ variant: 'destructive', title: 'Invalid File', description: 'भाई, सिर्फ फोटो या वीडियो ही चलेंगी।' });
+        toast({ variant: 'destructive', title: 'Invalid File', description: 'अभिषेक भाई, सिर्फ फोटो या वीडियो ही चलेंगी।' });
         return;
       }
       
@@ -59,7 +59,7 @@ function CreatePostContent() {
     const uploadPreset = "video_upload";
     const uniqueUploadId = `hot_mega_${Date.now()}_${Math.random().toString(36).substring(7)}`;
     
-    const chunkSize = 5 * 1024 * 1024; 
+    const chunkSize = 5 * 1024 * 1024; // 5MB per part
     const totalChunks = Math.ceil(file.size / chunkSize);
     
     let uploadedBytes = 0;
@@ -178,7 +178,7 @@ function CreatePostContent() {
             viewCount: 0
         });
 
-        toast({ title: "Mubarak Ho! 🎬", description: "Badi video upload ho gayi भाई!" });
+        toast({ title: "Mubarak Ho! 🎬", description: "Badi video upload ho gayi अभिषेक भाई!" });
         router.push('/');
     } catch (err: any) {
         console.error("Final Upload Error:", err);
@@ -242,7 +242,7 @@ function CreatePostContent() {
                             <div className="flex items-center gap-2 justify-center mt-2">
                                <Loader2 className="h-4 w-4 animate-spin text-green-500" />
                                <p className="text-center text-[9px] text-muted-foreground font-bold uppercase tracking-widest">
-                                   Please keep screen ON until complete...
+                                   अभिषेक भाई, Please keep screen ON until complete...
                                </p>
                             </div>
                         </div>
@@ -263,7 +263,7 @@ function CreatePostContent() {
                              <h4 className="font-black uppercase text-xs">Admin Action Required</h4>
                          </div>
                          <p className="text-[10px] text-red-200/70 font-bold uppercase leading-relaxed">
-                            Cloudinary सर्वर 100MB के ऊपर की फाइल को रोक रहा है। इसे ठीक करने के लिए: <br/>
+                            अभिषेक भाई, Cloudinary सर्वर 100MB के ऊपर की फाइल को रोक रहा है। इसे ठीक करने के लिए: <br/>
                             1. Cloudinary Settings &gt; Upload में जाएँ। <br/>
                             2. &apos;video_upload&apos; Preset एडिट करें। <br/>
                             3. &apos;Unsigned chunked uploads&apos; को ON कर दें और 100MB से ज़्यादा साइज़ सेट करें।
@@ -294,7 +294,7 @@ function CreatePostContent() {
                 <div className="space-y-1">
                     <p className="text-[10px] font-black uppercase text-green-200 tracking-tight">Ultra Engine Active</p>
                     <p className="text-[9px] text-green-100/60 leading-relaxed font-bold uppercase">
-                        Naya upload engine ab zyada tez hai. Badi video bhi ab bina ruke chadhegi!
+                        अभिषेक भाई, नया अपलोड इंजन अब ज़्यादा तेज़ है। बड़ी वीडियो भी अब बिना रुके चढ़ेगी!
                     </p>
                 </div>
             </div>

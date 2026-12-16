@@ -28,7 +28,7 @@ function ResetPasswordForm() {
   useEffect(() => {
     if (!auth || !oobCode) {
       setIsVerifying(false);
-      setError("लिंक में सिक्योरिटी कोड नहीं मिला। ईमेल वाले लिंक से ही क्लिक करके आएं भाई।");
+      setError("लिंक में सिक्योरिटी कोड नहीं मिला अभिषेक भाई। ईमेल वाले लिंक से ही क्लिक करके आएं।");
       return;
     }
 
@@ -39,7 +39,7 @@ function ResetPasswordForm() {
       .catch((err) => {
         console.error("Verification error:", err);
         setIsVerifying(false);
-        setError("भाई, यह लिंक पुराना हो गया है या एक्सपायर हो चुका है। नया लिंक मँगवाओ।");
+        setError("अभिषेक भाई, यह लिंक पुराना हो गया है या एक्सपायर हो चुका है। नया लिंक मँगवाओ।");
       });
   }, [auth, oobCode]);
 
@@ -48,12 +48,12 @@ function ResetPasswordForm() {
     if (!auth || !oobCode) return;
 
     if (newPassword.length < 6) {
-      toast({ variant: 'destructive', title: "Error", description: "पासवर्ड कम से कम 6 अक्षर का रखो।" });
+      toast({ variant: 'destructive', title: "Error", description: "पासवर्ड कम से कम 6 अक्षर का रखो अभिषेक भाई।" });
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      toast({ variant: 'destructive', title: "Error", description: "दोनों पासवर्ड मैच नहीं कर रहे।" });
+      toast({ variant: 'destructive', title: "Error", description: "अभिषेक भाई, दोनों पासवर्ड मैच नहीं कर रहे।" });
       return;
     }
 
@@ -61,13 +61,13 @@ function ResetPasswordForm() {
     try {
       await confirmPasswordReset(auth, oobCode, newPassword);
       setIsSuccess(true);
-      toast({ title: "Success! ✅", description: "पासवर्ड बदल गया है भाई! अब लॉगिन करो।" });
+      toast({ title: "Success! ✅", description: "पासवर्ड बदल गया है अभिषेक भाई! अब लॉगिन करो।" });
     } catch (error: any) {
       console.error("Reset error:", error);
       toast({ 
           variant: 'destructive', 
           title: "Error ❌", 
-          description: "पासवर्ड रिसेट नहीं हो पाया। दोबारा नया लिंक मँगवाओ।" 
+          description: "पासवर्ड रिसेट नहीं हो पाया अभिषेक भाई। दोबारा नया लिंक मँगवाओ।" 
       });
     } finally {
       setIsLoading(false);
@@ -159,7 +159,7 @@ function ResetPasswordForm() {
              <div className="space-y-2">
                 <p className="font-bold text-sm">Password Updated!</p>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  भाई, तेरा पासवर्ड बदल गया है। अब लॉगिन कर सकते हो।
+                  अभिषेक भाई, तेरा पासवर्ड बदल गया है। अब लॉगिन कर सकते हो।
                 </p>
              </div>
              <Button 

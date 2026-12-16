@@ -5,6 +5,7 @@ Do not delete this, as it serves as a "Save Point" for the AI.
 
 ## 1. Admin Access
 - **Main Admin Email:** `asnap5319@gmail.com`
+- **Owner Name:** Abhishek
 - **Permissions:** Full control over all posts (delete any reel), Admin Badge (Blue Tick), and Admin Panel access.
 
 ## 2. Ad Integration Scripts
