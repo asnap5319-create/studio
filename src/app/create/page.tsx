@@ -6,7 +6,7 @@ import { useFirebase, useUser } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, Upload, Loader2, Play, Clapperboard, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Upload, Loader2, Play, Clapperboard, CheckCircle2, ShieldCheck, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { BottomNav } from '@/components/bottom-nav';
 import { cn } from '@/lib/utils';
@@ -15,7 +15,7 @@ export default function CreatePostPage() {
   const [caption, setCaption] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState(0);
+  const [showConfigError, setShowConfigError] = useState(false);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { firestore } = useFirebase();
@@ -30,27 +30,33 @@ export default function CreatePostPage() {
   const handlePost = async () => {
     if (!file || !user || !firestore) return;
     setIsUploading(true);
-    setUploadProgress(0);
+    setShowConfigError(false);
 
     try {
       const formData = new FormData();
-      // क्रम (Order) बहुत ज़रूरी है अभिषेक भाई! प्रीसेट पहले जाएगा।
+      // क्लाउडिनरी का नियम: प्रीसेट पहले और फाइल बाद में!
       formData.append('upload_preset', uploadPreset);
       formData.append('file', file);
 
-      // साधारण अपलोड - सबसे मज़बूत तरीका (v1.0)
-      const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/video/upload`, {
+      // अभिषेक भाई, ये v1.0 वाला सबसे मज़बूत तरीका है
+      const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`, {
         method: 'POST',
         body: formData,
       });
 
+      const result = await response.json();
+
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || "Upload failed");
+        console.error("Cloudinary Error:", result);
+        // अगर 'action is disabled' आए तो मतलब डैशबोर्ड में सेटिंग बदलनी होगी
+        if (result.error?.message?.includes("action is disabled")) {
+           setShowConfigError(true);
+           throw new Error("Unsigned uploads disabled in dashboard");
+        }
+        throw new Error(result.error?.message || "Upload failed");
       }
 
-      const uploadData = await response.json();
-      const mediaUrl = uploadData.secure_url;
+      const mediaUrl = result.secure_url;
 
       await addDoc(collection(firestore, 'users', user.uid, 'posts'), {
         userId: user.uid,
@@ -71,7 +77,7 @@ export default function CreatePostPage() {
       toast({ 
         variant: 'destructive', 
         title: "Upload Failed ❌", 
-        description: "अभिषेक भाई, इंटरनेट चेक करो या फाइल छोटी करके देखो।" 
+        description: error.message || "Something went wrong."
       });
     } finally {
       setIsUploading(false);
@@ -87,12 +93,31 @@ export default function CreatePostPage() {
         <div>
           <h1 className="text-xl font-black uppercase tracking-tighter">Post Reel</h1>
           <p className="text-[9px] text-primary font-bold uppercase tracking-widest flex items-center gap-1.5">
-            <ShieldCheck size={10} className="fill-primary" /> v1.0 Secure Upload
+            <ShieldCheck size={10} className="fill-primary" /> v1.0 Stable Mode
           </p>
         </div>
       </header>
 
       <main className="p-6 space-y-8 max-w-lg mx-auto animate-in fade-in duration-500">
+        {/* अभिषेक भाई, अगर एरर आए तो ये गाइड दिखेगी */}
+        {showConfigError && (
+            <div className="bg-red-500/10 border border-red-500/20 p-6 rounded-[2rem] space-y-4 animate-in zoom-in duration-300">
+                <div className="flex items-center gap-3 text-red-500">
+                    <AlertCircle size={24} />
+                    <h4 className="font-black uppercase text-sm">Action Disabled Fix!</h4>
+                </div>
+                <div className="space-y-3 text-[11px] text-red-200 font-bold uppercase leading-relaxed">
+                    <p>अभिषेक भाई, क्लाउडिनरी में ये सेटिंग चालू करो:</p>
+                    <ol className="list-decimal ml-4 space-y-1">
+                        <li>Cloudinary.com पर लॉगिन करो</li>
+                        <li>Settings (⚙️) -> Upload पर जाओ</li>
+                        <li>"Enable unsigned uploading" को ढूंढो और ON करो</li>
+                        <li>नीचे Save दबाओ</li>
+                    </ol>
+                </div>
+            </div>
+        )}
+
         <div className="bg-secondary/40 border border-white/10 p-6 rounded-[2.5rem] space-y-6">
           <div 
             onClick={() => !isUploading && fileInputRef.current?.click()}
@@ -102,9 +127,9 @@ export default function CreatePostPage() {
             )}
           >
             {file ? (
-              <div className="relative w-full h-full group">
+              <div className="relative w-full h-full">
                   <video src={URL.createObjectURL(file)} className="w-full h-full object-cover" />
-                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
                       <Play className="text-white h-12 w-12" />
                   </div>
               </div>
@@ -148,7 +173,7 @@ export default function CreatePostPage() {
         <div className="bg-blue-600/10 border border-blue-500/20 p-6 rounded-3xl flex items-start gap-3">
             <CheckCircle2 size={18} className="text-blue-400 shrink-0" />
             <p className="text-[11px] text-blue-100 leading-relaxed font-bold uppercase">
-                "अभिषेक भाई, आपकी रील सुरक्षित तरीके से चढ़ाई जा रही है। यह सबसे मज़बूत v1.0 मोड है!"
+                "अभिषेक भाई, ये v1.0 मोड है—सबसे पक्का और पुराना! अगर दिक्कत आए तो ऊपर वाला लाल बॉक्स पढ़ना।"
             </p>
         </div>
       </main>
