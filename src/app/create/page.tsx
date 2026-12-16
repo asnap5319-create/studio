@@ -45,8 +45,7 @@ export default function CreatePostPage() {
   };
 
   /**
-   * Performs a standard single-shot upload to Cloudinary.
-   * Works for files up to 100MB on most accounts.
+   * Simple upload for small files or as fallback
    */
   const uploadSimple = async (file: File) => {
     const formData = new FormData();
@@ -60,19 +59,19 @@ export default function CreatePostPage() {
       body: formData,
     });
 
+    const responseText = await response.text();
     if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(errorText || `Upload Failed (${response.status})`);
+      throw new Error(responseText || `Upload Failed (${response.status})`);
     }
 
-    return await response.json();
+    return JSON.parse(responseText);
   };
 
   /**
-   * Performs a chunked upload for larger files.
+   * Chunked upload for larger files
    */
   const uploadLargeFile = async (file: File) => {
-    const chunkSize = 5 * 1024 * 1024; // 5MB chunks
+    const chunkSize = 6 * 1024 * 1024; // 6MB chunks
     const totalChunks = Math.ceil(file.size / chunkSize);
     const uniqueUploadId = 'upload_' + Date.now() + Math.random().toString(36).substring(7);
 
@@ -105,7 +104,7 @@ export default function CreatePostPage() {
       try { responseData = JSON.parse(responseText); } catch (e) {}
 
       if (!response.ok) {
-        // If chunking is disabled for this account/preset
+        // Handle specific Cloudinary error for disabled chunking
         if (responseText.includes("action is disabled")) {
            setUploadStatus("Chunking disabled. Trying Simple Upload...");
            return await uploadSimple(file);
@@ -133,11 +132,10 @@ export default function CreatePostPage() {
     try {
       let uploadResult = null;
       
-      // If file is small (< 20MB), use simple upload directly
+      // If file is relatively small, use simple upload
       if (file.size < 20 * 1024 * 1024) {
         uploadResult = await uploadSimple(file);
       } else {
-        // Try large file chunked logic
         uploadResult = await uploadLargeFile(file);
       }
 
@@ -167,15 +165,15 @@ export default function CreatePostPage() {
       const msg = error.message || "";
       
       if (msg.includes("action is disabled")) {
-        setErrorHint("Bhai, Cloudinary Settings में जाकर 'Unsigned Chunked Uploads' को Enable करो।");
-      } else if (msg.includes("Too Large")) {
-        setErrorHint("File बहुत बड़ी है। Cloudinary Dashboard में Chunking चालू करें।");
+        setErrorHint("Cloudinary Settings में जाकर 'Unsigned Chunked Uploads' को Enable करें।");
+      } else if (msg.includes("Too Large") || msg.includes("size")) {
+        setErrorHint("फाइल बहुत बड़ी है। कृपया Cloudinary डैशबोर्ड में लिमिट बढ़ाएं।");
       }
 
       toast({ 
         variant: 'destructive', 
         title: "Upload Failed", 
-        description: "Kuchh galti hui hai. Details niche dekhein." 
+        description: "कुछ गलती हुई है। विवरण नीचे देखें।" 
       });
     } finally {
       setIsUploading(false);
@@ -205,7 +203,10 @@ export default function CreatePostPage() {
         {errorHint && (
            <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-2xl flex items-start gap-3 animate-bounce">
               <AlertCircle className="text-destructive shrink-0" size={18} />
-              <p className="text-xs font-bold text-destructive leading-relaxed uppercase">{errorHint}</p>
+              <div className="space-y-1">
+                <p className="text-xs font-black text-destructive uppercase">Cloudinary Config Needed:</p>
+                <p className="text-[10px] font-bold text-destructive/80 leading-relaxed uppercase">{errorHint}</p>
+              </div>
            </div>
         )}
 
