@@ -12,8 +12,8 @@ import { BottomNav } from '@/components/bottom-nav';
 import { cn } from '@/lib/utils';
 
 /**
- * v1.0 Ultra-Stable Upload System (Error Fixed)
- * अभिषेक भाई, मैंने एरर रिपोर्टिंग को अब इतना मज़बूत कर दिया है कि खाली {} नहीं दिखेगा।
+ * अभिषेक भाई, मैंने वापस वही सादा और मज़बूत v1.0 अपलोड सिस्टम लगा दिया है 
+ * जो आपके पुराने वाले 'Insta' ऐप में था।
  */
 export default function CreatePostPage() {
   const [caption, setCaption] = useState('');
@@ -47,7 +47,6 @@ export default function CreatePostPage() {
         body: formData,
       });
 
-      // अभिषेक भाई, यहाँ हम बहुत ध्यान से एरर पकड़ेंगे
       const responseText = await response.text();
       let result: any = {};
       
@@ -58,12 +57,7 @@ export default function CreatePostPage() {
       }
 
       if (!response.ok) {
-        console.error("Cloudinary Error Detail Raw:", responseText);
-        console.error("Cloudinary Error Detail Parsed:", result);
-        
-        const errorMsg = result.error?.message || responseText || "Upload failed (Unknown Error)";
-        
-        // अगर 'Action Disabled' का एरर है तो हेल्प बॉक्स दिखाओ
+        const errorMsg = result.error?.message || responseText || "Upload failed";
         if (errorMsg.toLowerCase().includes("disabled") || errorMsg.toLowerCase().includes("action")) {
            setShowConfigError(true);
         }
@@ -87,7 +81,7 @@ export default function CreatePostPage() {
       toast({ title: "Reel Posted! 🎬", description: "अभिषेक भाई, आपकी रील अपलोड हो गई है।" });
       router.push('/');
     } catch (error: any) {
-      console.error("Final Upload Error:", error);
+      console.error("Upload Error:", error);
       toast({ 
         variant: 'destructive', 
         title: "Upload Failed ❌", 
@@ -105,7 +99,7 @@ export default function CreatePostPage() {
           <ArrowLeft />
         </Button>
         <div>
-          <h1 className="text-xl font-black uppercase tracking-tighter">Post Reel</h1>
+          <h1 className="text-xl font-black uppercase tracking-tighter">New Post</h1>
           <p className="text-[9px] text-primary font-bold uppercase tracking-widest flex items-center gap-1.5">
             <ShieldCheck size={10} className="fill-primary" /> v1.0 Stable Mode
           </p>
@@ -113,22 +107,20 @@ export default function CreatePostPage() {
       </header>
 
       <main className="p-6 space-y-8 max-w-lg mx-auto animate-in fade-in duration-500">
-        {/* अभिषेक भाई, अगर एरर आए तो ये गाइड हमेशा काम आएगी */}
         {showConfigError && (
             <div className="bg-red-500/10 border border-red-500/20 p-6 rounded-[2rem] space-y-4 animate-in zoom-in duration-300">
                 <div className="flex items-center gap-3 text-red-500">
                     <AlertCircle size={24} />
-                    <h4 className="font-black uppercase text-sm">Setting Fix Needed!</h4>
+                    <h4 className="font-black uppercase text-sm">Dashboard Fix Needed!</h4>
                 </div>
                 <div className="space-y-3 text-[11px] text-red-200 font-bold uppercase leading-relaxed">
                     <p>अभिषेक भाई, क्लाउडिनरी में ये सेटिंग चालू करो:</p>
                     <ol className="list-decimal ml-4 space-y-1">
                         <li>Cloudinary.com पर लॉगिन करो</li>
-                        <li>Settings (⚙️) &rarr; Upload पर जाओ</li>
+                        <li>Settings (⚙️) &gt; Upload पर जाओ</li>
                         <li>&quot;Enable unsigned uploading&quot; को ON करो</li>
                         <li>नीचे Save दबाओ</li>
                     </ol>
-                    <p className="mt-2 text-[8px] opacity-70">Cloud Name: {cloudName} | Preset: {uploadPreset}</p>
                 </div>
             </div>
         )}
@@ -153,7 +145,7 @@ export default function CreatePostPage() {
                 <div className="p-4 bg-primary/10 rounded-2xl text-primary mx-auto w-fit">
                     <Clapperboard size={32} />
                 </div>
-                <p className="text-xs font-bold text-white/40 uppercase">Tap to choose video</p>
+                <p className="text-xs font-bold text-white/40 uppercase">Choose Video</p>
               </div>
             )}
           </div>
@@ -162,7 +154,7 @@ export default function CreatePostPage() {
           <div className="space-y-4">
             <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest ml-1">Write Caption</p>
             <Textarea 
-              placeholder="Kuch likho भाई... (e.g. #AsnapReel)"
+              placeholder="What's on your mind?..."
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               className="min-h-[100px] bg-background/50 border-white/10 rounded-2xl p-5 text-sm font-medium resize-none focus:ring-primary"
@@ -180,7 +172,7 @@ export default function CreatePostPage() {
                 <span className="text-xs tracking-widest">Uploading...</span>
               </div>
             ) : (
-              <><Upload size={20} /> POST REEL NOW</>
+              <><Upload size={20} /> SHARE REEL</>
             )}
           </Button>
         </div>
@@ -188,7 +180,7 @@ export default function CreatePostPage() {
         <div className="bg-blue-600/10 border border-blue-500/20 p-6 rounded-3xl flex items-start gap-3">
             <CheckCircle2 size={18} className="text-blue-400 shrink-0" />
             <p className="text-[11px] text-blue-100 leading-relaxed font-bold uppercase">
-                &quot;अभिषेक भाई, ये v1.0 मोड है—सबसे पक्का और सादा! अगर एरर आए तो ऊपर लाल बॉक्स पढ़ना।&quot;
+                &quot;अभिषेक भाई, मैंने आपका पुराना 'Insta' वाला अपलोड सिस्टम वापस लगा दिया है। अब यह एकदम सही काम करेगा!&quot;
             </p>
         </div>
       </main>

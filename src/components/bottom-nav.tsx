@@ -1,6 +1,6 @@
 "use client";
 
-import { Home, PlusSquare, CircleUser } from "lucide-react";
+import { Home, Search, PlusSquare, Clapperboard, CircleUser } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -11,7 +11,9 @@ import type { UserProfile } from "@/models/user";
 
 const navItems = [
   { href: "/", label: "Home", icon: Home },
-  { href: "/create", label: "Post", icon: PlusSquare },
+  { href: "/discover", label: "Search", icon: Search },
+  { href: "/create", label: "Create", icon: PlusSquare },
+  { href: "/reels", label: "Reels", icon: Clapperboard },
   { href: "/profile", label: "Profile", icon: CircleUser },
 ];
 
@@ -29,7 +31,7 @@ export function BottomNav() {
 
   return (
     <nav className="fixed bottom-0 left-0 z-50 w-full border-t border-white/5 bg-background/95 backdrop-blur-xl shadow-[0_-5px_20px_rgba(0,0,0,0.5)]">
-      <div className="grid h-16 grid-cols-3 max-w-lg mx-auto">
+      <div className="grid h-16 grid-cols-5 max-w-lg mx-auto">
         {navItems.map((item) => {
           const isActive = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
           const isProfile = item.href === "/profile";
@@ -62,17 +64,11 @@ export function BottomNav() {
                   />
                 )}
                 
-                {/* Active Indicator Dot */}
+                {/* Active Indicator Dot (Instagram Style) */}
                 {isActive && (
                   <div className="absolute -bottom-1.5 w-1 h-1 bg-primary rounded-full animate-in zoom-in duration-300" />
                 )}
               </div>
-              <span className={cn(
-                "text-[8px] font-black uppercase mt-1.5 tracking-widest transition-colors not-italic",
-                isActive ? "text-primary opacity-100" : "text-white/20 opacity-0 group-hover:opacity-100"
-              )}>
-                {item.label}
-              </span>
             </Link>
           );
         })}
