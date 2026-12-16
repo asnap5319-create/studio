@@ -276,7 +276,7 @@ function CreatePostContent() {
                              <h4 className="font-black uppercase text-xs">Admin Action Required</h4>
                          </div>
                          <p className="text-[10px] text-red-200/70 font-bold uppercase leading-relaxed">
-                            Cloudinary सर्वर 100MB के ऊपर की फाइल को रोक रहा है। इसे ठीक करने के लिए: <br/>
+                            Cloudinary सर्वर 100MB के ऊपर की file को रोक रहा है। इसे ठीक करने के लिए: <br/>
                             1. Cloudinary Settings &gt; Upload में जाएँ। <br/>
                             2. &apos;video_upload&apos; Preset एडिट करें। <br/>
                             3. &apos;Unsigned chunked uploads&apos; को ON कर दें और 100MB से ज़्यादा साइज़ सेट करें।
