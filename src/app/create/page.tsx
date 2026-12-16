@@ -12,8 +12,8 @@ import { BottomNav } from '@/components/bottom-nav';
 import { cn } from '@/lib/utils';
 
 /**
- * v1.0 Mega-Simple Upload System (Ultra-Fixed)
- * अभिषेक भाई, ये वही पुराने वाला मज़बूत सिस्टम है जिसे मैंने अब और मज़बूत कर दिया है।
+ * v1.0 Ultra-Stable Upload System (Error Fixed)
+ * अभिषेक भाई, मैंने एरर रिपोर्टिंग को अब इतना मज़बूत कर दिया है कि खाली {} नहीं दिखेगा।
  */
 export default function CreatePostPage() {
   const [caption, setCaption] = useState('');
@@ -27,7 +27,7 @@ export default function CreatePostPage() {
   const { toast } = useToast();
   const router = useRouter();
 
-  // अभिषेक भाई, ये सेटिंग्स आपके अकाउंट की सबसे पक्की वाली हैं
+  // अभिषेक भाई, ये आपके अकाउंट की सेटिंग्स हैं
   const cloudName = "dipz5jsls";
   const uploadPreset = "asnap.upload";
 
@@ -38,30 +38,33 @@ export default function CreatePostPage() {
 
     try {
       const formData = new FormData();
-      // क्लाउडिनरी का नियम: प्रीसेट पहले और फाइल बाद में!
+      // नियम: प्रीसेट पहले और फाइल आखिर में!
       formData.append('upload_preset', uploadPreset);
       formData.append('file', file);
 
-      const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`, {
+      const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/video/upload`, {
         method: 'POST',
         body: formData,
       });
 
-      // अभिषेक भाई, यहाँ हम पहले टेक्स्ट पढ़ेंगे ताकि खाली ऑब्जेक्ट {} का एरर न आए
+      // अभिषेक भाई, यहाँ हम बहुत ध्यान से एरर पकड़ेंगे
       const responseText = await response.text();
-      let result: any;
+      let result: any = {};
+      
       try {
-          result = JSON.parse(responseText);
+          if (responseText) result = JSON.parse(responseText);
       } catch (e) {
-          result = { error: { message: responseText } };
+          result = { error: { message: responseText || "Empty response from server" } };
       }
 
       if (!response.ok) {
-        console.error("Cloudinary Error Detail:", result);
-        const errorMsg = result.error?.message || "Upload failed";
+        console.error("Cloudinary Error Detail Raw:", responseText);
+        console.error("Cloudinary Error Detail Parsed:", result);
+        
+        const errorMsg = result.error?.message || responseText || "Upload failed (Unknown Error)";
         
         // अगर 'Action Disabled' का एरर है तो हेल्प बॉक्स दिखाओ
-        if (errorMsg.toLowerCase().includes("action is disabled")) {
+        if (errorMsg.toLowerCase().includes("disabled") || errorMsg.toLowerCase().includes("action")) {
            setShowConfigError(true);
         }
         throw new Error(errorMsg);
@@ -84,11 +87,11 @@ export default function CreatePostPage() {
       toast({ title: "Reel Posted! 🎬", description: "अभिषेक भाई, आपकी रील अपलोड हो गई है।" });
       router.push('/');
     } catch (error: any) {
-      console.error("Upload Error Processed:", error);
+      console.error("Final Upload Error:", error);
       toast({ 
         variant: 'destructive', 
         title: "Upload Failed ❌", 
-        description: error.message || "Something went wrong."
+        description: error.message || "Bhai, video upload nahi ho payi."
       });
     } finally {
       setIsUploading(false);
@@ -110,7 +113,7 @@ export default function CreatePostPage() {
       </header>
 
       <main className="p-6 space-y-8 max-w-lg mx-auto animate-in fade-in duration-500">
-        {/* अभिषेक भाई, अगर 'Action Disabled' एरर आए तो ये गाइड दिखेगी */}
+        {/* अभिषेक भाई, अगर एरर आए तो ये गाइड हमेशा काम आएगी */}
         {showConfigError && (
             <div className="bg-red-500/10 border border-red-500/20 p-6 rounded-[2rem] space-y-4 animate-in zoom-in duration-300">
                 <div className="flex items-center gap-3 text-red-500">
@@ -122,10 +125,10 @@ export default function CreatePostPage() {
                     <ol className="list-decimal ml-4 space-y-1">
                         <li>Cloudinary.com पर लॉगिन करो</li>
                         <li>Settings (⚙️) &rarr; Upload पर जाओ</li>
-                        <li>&quot;Enable unsigned uploading&quot; को ढूंढो और ON करो</li>
+                        <li>&quot;Enable unsigned uploading&quot; को ON करो</li>
                         <li>नीचे Save दबाओ</li>
                     </ol>
-                    <p className="mt-2 text-[8px] opacity-70">Cloud Name: {cloudName}</p>
+                    <p className="mt-2 text-[8px] opacity-70">Cloud Name: {cloudName} | Preset: {uploadPreset}</p>
                 </div>
             </div>
         )}
