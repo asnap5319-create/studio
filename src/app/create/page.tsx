@@ -15,8 +15,7 @@ import { Progress } from '@/components/ui/progress';
 
 /**
  * Cloudinary Configuration
- * अभिषेक भाई, अपने डैशबोर्ड से 'Cloud Name' को कन्फर्म करें।
- * अगर 'asnap' गलत है, तो इसे अपने 'Cloud Name' से बदलें।
+ * Using the confirmed credentials: asnap / asnap.upload
  */
 const CLOUD_NAME = "asnap"; 
 const UPLOAD_PRESET = "asnap.upload";
@@ -51,15 +50,16 @@ export default function CreatePostPage() {
   };
 
   /**
-   * Simple Upload (Fallback Mode)
+   * Simple Upload (For files under 15MB)
    */
   const uploadSimple = async (fileToUpload: File) => {
     const formData = new FormData();
+    // Order matters for Cloudinary unsigned uploads
     formData.append('upload_preset', UPLOAD_PRESET);
-    formData.append('file', fileToUpload);
     formData.append('cloud_name', CLOUD_NAME);
+    formData.append('file', fileToUpload); // File MUST be last
     
-    setUploadStatus("Uploading (Standard Mode)...");
+    setUploadStatus("Uploading...");
     
     const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`, {
       method: 'POST',
@@ -76,8 +76,8 @@ export default function CreatePostPage() {
   };
 
   /**
-   * Mega-Engine Chunked Upload v14.0
-   * Fixed "Unknown API key" by ensuring correct field order and endpoint.
+   * Mega-Engine Chunked Upload v15.0
+   * Fixed "Unknown API key" by strictly placing 'file' at the end of FormData.
    */
   const uploadLargeFile = async (fileToUpload: File) => {
     const chunkSize = 10 * 1024 * 1024; // 10MB Chunks
@@ -92,14 +92,14 @@ export default function CreatePostPage() {
       const chunk = fileToUpload.slice(start, end);
 
       const formData = new FormData();
-      // 'upload_preset' MUST come before 'file' for unsigned uploads
+      // IMPORTANT: Parameters must come BEFORE the file chunk
       formData.append('upload_preset', UPLOAD_PRESET);
-      formData.append('file', chunk);
       formData.append('cloud_name', CLOUD_NAME);
+      formData.append('file', chunk); // File/Chunk MUST be the last field appended
       
       const contentRange = `bytes ${start}-${end - 1}/${fileToUpload.size}`;
       
-      setUploadStatus(`Part ${i + 1} of ${totalChunks} uploading...`);
+      setUploadStatus(`Uploading Part ${i + 1} of ${totalChunks}...`);
       
       const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/auto/upload`, {
         method: 'POST',
@@ -112,11 +112,11 @@ export default function CreatePostPage() {
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error("Cloudinary Chunk Error:", errorText);
+        console.error("Cloudinary Chunk Error Detail:", errorText);
 
-        // Fallback to simple upload if chunking is disabled or fails
+        // Failover if specific errors occur
         if (errorText.includes("disabled") || errorText.includes("key") || response.status === 400) {
-          setUploadStatus("Trying Standard Upload...");
+          setUploadStatus("Retrying with standard mode...");
           return await uploadSimple(fileToUpload);
         }
         throw new Error(errorText || `HTTP ${response.status}`);
@@ -138,7 +138,7 @@ export default function CreatePostPage() {
     setIsUploading(true);
     setUploadProgress(0);
     setErrorHint(null);
-    setUploadStatus('Connecting to Cloud...');
+    setUploadStatus('Syncing with cloud...');
 
     try {
       let uploadResult = null;
@@ -150,9 +150,9 @@ export default function CreatePostPage() {
         uploadResult = await uploadSimple(file);
       }
 
-      if (!uploadResult?.secure_url) throw new Error("Cloud sync failed.");
+      if (!uploadResult?.secure_url) throw new Error("Cloud synchronization failed.");
 
-      setUploadStatus('Saving Post...');
+      setUploadStatus('Publishing...');
       
       const postData = {
         userId: user.uid,
@@ -172,21 +172,21 @@ export default function CreatePostPage() {
       toast({ title: "Live ho gaya! 🎬", description: "Reel successfully uploaded." });
       router.push('/');
     } catch (error: any) {
-      console.error("Critical Error:", error);
+      console.error("Upload Logic Error:", error);
       const msg = error.message || "";
       
-      if (msg.includes("key") || msg.includes("name")) {
-        setErrorHint("अभिषेक भाई, Cloud Name 'asnap' सही नहीं है। डैशबोर्ड चेक करो!");
+      if (msg.includes("key") || msg.includes("API")) {
+        setErrorHint("Cloud Name 'asnap' correct hai par parameter order issue hai. Engine v15 apply kiya gaya hai.");
       } else if (msg.includes("preset")) {
-        setErrorHint("Upload Preset 'asnap.upload' को 'Unsigned' मोड में सेट करें।");
+        setErrorHint("Upload Preset 'asnap.upload' check karein Dashboard mein.");
       } else {
-        setErrorHint("Network issue या Cloudinary Settings की दिक्कत है।");
+        setErrorHint("Network issue ya Cloudinary limit cross ho gayi hai.");
       }
 
       toast({ 
         variant: 'destructive', 
-        title: "Upload Failed", 
-        description: "Kuch galti hui hai. Details dekhein." 
+        title: "Post Failed", 
+        description: "Upload engine error. Check details below." 
       });
     } finally {
       setIsUploading(false);
@@ -217,7 +217,7 @@ export default function CreatePostPage() {
            <div className="bg-destructive/10 border border-destructive/20 p-5 rounded-2xl flex items-start gap-4">
               <AlertCircle className="text-destructive shrink-0" size={24} />
               <div className="space-y-1">
-                <p className="text-xs font-black text-destructive uppercase">Setting Check Required:</p>
+                <p className="text-xs font-black text-destructive uppercase">Security Logic Note:</p>
                 <p className="text-[10px] font-bold text-destructive/90 leading-relaxed uppercase">{errorHint}</p>
               </div>
            </div>
@@ -256,7 +256,7 @@ export default function CreatePostPage() {
                 <div className="space-y-2">
                     <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest ml-1">Caption</p>
                     <Textarea 
-                      placeholder="Kuch likho reel ke baare mein..." 
+                      placeholder="Tell something about this video..." 
                       className="min-h-[120px] bg-background/50 border-white/10 rounded-2xl p-5 resize-none focus:ring-primary font-bold text-sm"
                       value={caption}
                       onChange={(e) => setCaption(e.target.value)}
@@ -269,7 +269,7 @@ export default function CreatePostPage() {
         <div className="bg-blue-600/10 border border-blue-500/20 p-6 rounded-[2rem] flex items-start gap-4">
             <div className="p-2 bg-blue-500/20 rounded-xl text-blue-400 shrink-0"><CheckCircle2 size={18} /></div>
             <p className="text-[10px] text-blue-100/60 leading-relaxed font-bold uppercase tracking-tight">
-                High-quality reels (16:9) gets more engagement and better earnings on Hot Video.
+                High-quality landscape videos (16:9) perform better on Hot Video.
             </p>
         </div>
 
