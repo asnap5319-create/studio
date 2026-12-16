@@ -129,7 +129,7 @@ export default function AiMagicPage() {
                         <Mic size={18} />
                     </div>
                     <p className="text-[11px] text-blue-100 leading-relaxed font-bold uppercase">
-                        "आप यहाँ रामायण की कोई चौपाई लिख सकते हैं और भगवान की फोटो डालकर उनकी दिव्य आवाज़ बनवा सकते हैं!"
+                        "आप यहाँ कोई संदेश लिख सकते हैं और फोटो डालकर उसकी आवाज़ बनवा सकते हैं!"
                     </p>
                 </div>
             </main>

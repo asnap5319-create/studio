@@ -30,7 +30,7 @@ export function SupportChat({ userProfile, stats }: SupportChatProps) {
   const { firestore } = useFirebase();
   const { toast } = useToast();
   const [messages, setMessages] = useState<Message[]>([
-    { role: 'system', text: `नमस्ते ${userProfile?.name || 'दोस्त'}! A.snap Help Center में आपका स्वागत है। आपको क्या दिक्कत आ रही है? यहाँ लिखें, हम आपकी मदद करेंगे।` }
+    { role: 'system', text: `नमस्ते ${userProfile?.name || 'दोस्त'}! Hot Video Help Center में आपका स्वागत है। आपको क्या दिक्कत आ रही है? यहाँ लिखें, हम आपकी मदद करेंगे।` }
   ]);
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -74,7 +74,7 @@ export function SupportChat({ userProfile, stats }: SupportChatProps) {
         setTimeout(() => {
             setMessages(prev => [...prev, { 
                 role: 'status', 
-                text: "Wait karo Aap message A.snap ke paas ja rha hai bhai 5 se 6 khnte lag sakte hai. Admin aapki help jald hi karenge. ✅" 
+                text: "Wait karo Aapka message Hot Video team ke paas ja rha hai bhai 5 se 6 khnte lag sakte hai. Admin aapki help jald hi karenge. ✅" 
             }]);
             setIsSent(true);
             setIsLoading(false);
@@ -122,7 +122,7 @@ export function SupportChat({ userProfile, stats }: SupportChatProps) {
           {isLoading && (
             <div className="mr-auto bg-secondary/30 p-4 rounded-[20px] rounded-tl-none flex items-center gap-2">
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
-              <span className="text-[10px] font-bold text-muted-foreground uppercase">Sending message to A.snap...</span>
+              <span className="text-[10px] font-bold text-muted-foreground uppercase">Sending message to Hot Video team...</span>
             </div>
           )}
           <div ref={scrollRef} />

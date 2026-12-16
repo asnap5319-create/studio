@@ -58,6 +58,7 @@ function CreatePostContent() {
     const uploadPreset = "video_upload";
     const uniqueUploadId = `hot_mega_${Date.now()}_${Math.random().toString(36).substring(7)}`;
     
+    // Chunk size: 5MB (Cloudinary standard)
     const chunkSize = 5 * 1024 * 1024; 
     const totalChunks = Math.ceil(file.size / chunkSize);
     
@@ -107,6 +108,7 @@ function CreatePostContent() {
             
             const errorMsg = errorData.error?.message || errorData.message || errorText || "";
             
+            // If the server rejects the chunk because of the 100MB limit on unsigned uploads
             if (response.status === 413 || errorMsg.toLowerCase().includes("too large") || errorMsg.includes("104857600")) {
                 setErrorHint(true);
                 throw new Error("Server 100MB ke upar ruk raha hai. Cloudinary dashboard check karein.");
@@ -150,6 +152,7 @@ function CreatePostContent() {
     try {
         let finalData;
 
+        // Use chunked upload for videos, standard for small images
         if (mediaFile.type.startsWith('video')) {
             finalData = await uploadLargeFile(mediaFile);
         } else {
@@ -171,7 +174,7 @@ function CreatePostContent() {
         
         const collectionRef = collection(firestore, 'users', user.uid, 'posts');
         const expiryDate = new Date();
-        expiryDate.setFullYear(expiryDate.getFullYear() + 50);
+        expiryDate.setFullYear(expiryDate.getFullYear() + 50); // Effectively permanent
 
         await addDoc(collectionRef, {
             userId: user.uid,
