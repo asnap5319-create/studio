@@ -74,7 +74,7 @@ export function SupportChat({ userProfile, stats }: SupportChatProps) {
         setTimeout(() => {
             setMessages(prev => [...prev, { 
                 role: 'status', 
-                text: "Wait karo Aapka message Hot Video team ke paas ja rha hai bhai 5 se 6 khnte lag sakte hai. Admin aapki help jald hi karenge. ✅" 
+                text: "Wait karo Aapka message Hot Video team ke paas ja rha hai bhai 5 se 6 ghante lag sakte hai. Admin aapki help jald hi karenge. ✅" 
             }]);
             setIsSent(true);
             setIsLoading(false);

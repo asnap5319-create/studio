@@ -31,7 +31,7 @@ export default function AiMagicPage() {
 
     const handleGenerate = async () => {
         if (!text.trim()) {
-            toast({ variant: 'destructive', title: "Kchh likho bhai!", description: "AI ko batao ki photo ko kya bolna hai." });
+            toast({ variant: 'destructive', title: "Kuchh likho bhai!", description: "AI ko batao ki photo ko kya bolna hai." });
             return;
         }
 

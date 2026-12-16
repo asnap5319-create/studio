@@ -41,7 +41,7 @@ function CreatePostContent() {
       const isImage = file.type.startsWith('image/');
 
       if (!isImage && !isVideo) {
-        toast({ variant: 'destructive', title: 'Invalid File', description: 'Bhai, sirf photos or videos hi chalengi.' });
+        toast({ variant: 'destructive', title: 'Invalid File', description: 'भाई, सिर्फ फोटो या वीडियो ही चलेंगी।' });
         return;
       }
       
@@ -59,7 +59,6 @@ function CreatePostContent() {
     const uploadPreset = "video_upload";
     const uniqueUploadId = `hot_mega_${Date.now()}_${Math.random().toString(36).substring(7)}`;
     
-    // Chunk size: 5MB for maximum stability
     const chunkSize = 5 * 1024 * 1024; 
     const totalChunks = Math.ceil(file.size / chunkSize);
     
@@ -75,7 +74,6 @@ function CreatePostContent() {
       formData.append('upload_preset', uploadPreset);
       formData.append('cloud_name', cloudName);
       formData.append('resource_type', 'video');
-      // Crucial: The file chunk must be the LAST item in the FormData
       formData.append('file', chunk);
       
       const contentRange = `bytes ${start}-${end - 1}/${file.size}`;
@@ -99,26 +97,16 @@ function CreatePostContent() {
 
           if (!response.ok) {
             const errorText = await response.text().catch(() => "{}");
-            let errorData: any = {};
-            try { errorData = JSON.parse(errorText); } catch (e) {}
+            console.error(`Chunk ${chunkIndex} Error:`, { status: response.status, text: errorText });
             
-            console.error(`Chunk ${chunkIndex} Error:`, { 
-              status: response.status, 
-              errorData, 
-              text: errorText.substring(0, 200) 
-            });
-            
-            // Check for common size limits (413 Payload Too Large)
-            if (response.status === 413 || errorText.toLowerCase().includes("too large") || errorText.includes("104857600")) {
+            if (response.status === 413 || errorText.includes("104857600")) {
                 setErrorHint(true);
-                throw new Error("Server 100MB limit hit. Settings check required.");
+                throw new Error("Server 100MB limit hit.");
             }
-            
             throw new Error(`Server rejected part ${chunkIndex + 1}`);
           }
 
           const result = await response.json();
-          
           uploadedBytes += (end - start);
           const percent = Math.min(Math.round((uploadedBytes / file.size) * 100), 100);
           setUploadProgress(percent);
@@ -130,8 +118,7 @@ function CreatePostContent() {
         } catch (err: any) {
           retryCount++;
           if (retryCount >= maxRetries) throw err;
-          // Wait longer between retries for large files
-          await new Promise(r => setTimeout(r, 3000 * retryCount)); 
+          await new Promise(r => setTimeout(r, 2000 * retryCount)); 
         }
       }
     }
@@ -191,7 +178,7 @@ function CreatePostContent() {
             viewCount: 0
         });
 
-        toast({ title: "Mubarak Ho! 🎬", description: "Badi video upload ho gayi bhai!" });
+        toast({ title: "Mubarak Ho! 🎬", description: "Badi video upload ho gayi भाई!" });
         router.push('/');
     } catch (err: any) {
         console.error("Final Upload Error:", err);
