@@ -1,3 +1,4 @@
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -82,7 +83,7 @@ input[type='range'].video-seek-bar::-webkit-slider-thumb {
   height: 14px;
   width: 14px;
   border-radius: 50%;
-  background: #FF0000;
+  background: #FF0000; /* Red thumb like YouTube */
   cursor: pointer;
   margin-top: -5px;
   box-shadow: 0 0 5px rgba(0,0,0,0.5);
