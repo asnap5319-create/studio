@@ -84,7 +84,7 @@ export default function ReelsPage() {
             <div className="space-y-2">
                 <h3 className="text-xl font-black uppercase text-white/40 tracking-tight not-italic">Feed is Empty</h3>
                 <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest max-w-[200px] mx-auto leading-relaxed not-italic">
-                    अभिषेक भाई, पहली वीडियो अपलोड करो और जलवा दिखाओ! 🎬
+                    अभी कोई वीडियो उपलब्ध नहीं है। कृपया बाद में देखें! 🎬
                 </p>
             </div>
           </div>
