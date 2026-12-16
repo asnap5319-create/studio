@@ -8,10 +8,13 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { 
   ArrowLeft, Upload, Loader2, Play, 
-  Clapperboard, Sparkles 
+  Clapperboard, Sparkles, AlertCircle
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
+
+const CLOUD_NAME = "dipz5jsls";
+const UPLOAD_PRESET = "video_upload";
 
 export default function CreatePostPage() {
   const [caption, setCaption] = useState('');
@@ -20,6 +23,7 @@ export default function CreatePostPage() {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadStatus, setUploadStatus] = useState('');
+  const [errorHint, setErrorHint] = useState<string | null>(null);
   
   const { user } = useUser();
   const { firestore } = useFirebase();
@@ -36,12 +40,38 @@ export default function CreatePostPage() {
       }
       setFile(selectedFile);
       setVideoPreview(URL.createObjectURL(selectedFile));
+      setErrorHint(null);
     }
   };
 
+  /**
+   * Performs a standard single-shot upload to Cloudinary.
+   * Works for files up to 100MB on most accounts.
+   */
+  const uploadSimple = async (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('upload_preset', UPLOAD_PRESET);
+    
+    setUploadStatus("Uploading (Simple Mode)...");
+    
+    const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`, {
+      method: 'POST',
+      body: formData,
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(errorText || `Upload Failed (${response.status})`);
+    }
+
+    return await response.json();
+  };
+
+  /**
+   * Performs a chunked upload for larger files.
+   */
   const uploadLargeFile = async (file: File) => {
-    const cloudName = "dipz5jsls";
-    const uploadPreset = "video_upload";
     const chunkSize = 5 * 1024 * 1024; // 5MB chunks
     const totalChunks = Math.ceil(file.size / chunkSize);
     const uniqueUploadId = 'upload_' + Date.now() + Math.random().toString(36).substring(7);
@@ -54,45 +84,39 @@ export default function CreatePostPage() {
       const chunk = file.slice(start, end);
 
       const formData = new FormData();
-      formData.append('upload_preset', uploadPreset);
+      formData.append('upload_preset', UPLOAD_PRESET);
       formData.append('file', chunk);
       
       const contentRange = `bytes ${start}-${end - 1}/${file.size}`;
       
-      let retryCount = 0;
-      const maxRetries = 3;
-      let success = false;
-
-      while (retryCount < maxRetries && !success) {
-        try {
-          setUploadStatus(`Uploading Part ${i + 1} of ${totalChunks}...`);
-          const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/video/upload`, {
-            method: 'POST',
-            body: formData,
-            headers: {
-              'X-Unique-Upload-Id': uniqueUploadId,
-              'Content-Range': contentRange
-            }
-          });
-
-          if (!response.ok) {
-            const errorText = await response.text();
-            throw new Error(errorText || `HTTP ${response.status}`);
-          }
-
-          const data = await response.json();
-          if (i === totalChunks - 1) {
-            resultData = data;
-          }
-          success = true;
-          setUploadProgress(Math.round(((i + 1) / totalChunks) * 100));
-        } catch (error: any) {
-          retryCount++;
-          console.error(`Chunk ${i} attempt ${retryCount} failed:`, error);
-          if (retryCount >= maxRetries) throw error;
-          await new Promise(r => setTimeout(r, 1000 * retryCount));
+      setUploadStatus(`Uploading Part ${i + 1} of ${totalChunks}...`);
+      
+      const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'X-Unique-Upload-Id': uniqueUploadId,
+          'Content-Range': contentRange
         }
+      });
+
+      const responseText = await response.text();
+      let responseData: any = {};
+      try { responseData = JSON.parse(responseText); } catch (e) {}
+
+      if (!response.ok) {
+        // If chunking is disabled for this account/preset
+        if (responseText.includes("action is disabled")) {
+           setUploadStatus("Chunking disabled. Trying Simple Upload...");
+           return await uploadSimple(file);
+        }
+        throw new Error(responseText || `HTTP ${response.status}`);
       }
+
+      if (i === totalChunks - 1) {
+        resultData = responseData;
+      }
+      setUploadProgress(Math.round(((i + 1) / totalChunks) * 100));
     }
 
     return resultData;
@@ -103,20 +127,27 @@ export default function CreatePostPage() {
 
     setIsUploading(true);
     setUploadProgress(0);
+    setErrorHint(null);
     setUploadStatus('Preparing...');
 
     try {
-      let mediaUrl = '';
+      let uploadResult = null;
       
-      const uploadResult = await uploadLargeFile(file);
-      if (!uploadResult?.secure_url) throw new Error("Upload failed. Please check your internet connection.");
-      mediaUrl = uploadResult.secure_url;
+      // If file is small (< 20MB), use simple upload directly
+      if (file.size < 20 * 1024 * 1024) {
+        uploadResult = await uploadSimple(file);
+      } else {
+        // Try large file chunked logic
+        uploadResult = await uploadLargeFile(file);
+      }
 
-      setUploadStatus('Finalizing...');
+      if (!uploadResult?.secure_url) throw new Error("Upload failed to return a secure URL.");
+
+      setUploadStatus('Saving to Database...');
       
       const postData = {
         userId: user.uid,
-        mediaUrl,
+        mediaUrl: uploadResult.secure_url,
         caption: caption.trim(),
         hashtags: [],
         createdAt: serverTimestamp(),
@@ -129,14 +160,22 @@ export default function CreatePostPage() {
 
       await addDoc(collection(firestore, 'users', user.uid, 'posts'), postData);
 
-      toast({ title: "Video Uploaded! 🎬", description: "Your reel is now live on the platform." });
+      toast({ title: "Video Uploaded! 🎬", description: "Your reel is now live." });
       router.push('/');
     } catch (error: any) {
       console.error("Post Error:", error);
+      const msg = error.message || "";
+      
+      if (msg.includes("action is disabled")) {
+        setErrorHint("Bhai, Cloudinary Settings में जाकर 'Unsigned Chunked Uploads' को Enable करो।");
+      } else if (msg.includes("Too Large")) {
+        setErrorHint("File बहुत बड़ी है। Cloudinary Dashboard में Chunking चालू करें।");
+      }
+
       toast({ 
         variant: 'destructive', 
         title: "Upload Failed", 
-        description: error.message || "Something went wrong. Please try again." 
+        description: "Kuchh galti hui hai. Details niche dekhein." 
       });
     } finally {
       setIsUploading(false);
@@ -163,6 +202,13 @@ export default function CreatePostPage() {
       </header>
 
       <main className="p-6 max-w-lg mx-auto space-y-8 animate-in fade-in duration-500">
+        {errorHint && (
+           <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-2xl flex items-start gap-3 animate-bounce">
+              <AlertCircle className="text-destructive shrink-0" size={18} />
+              <p className="text-xs font-bold text-destructive leading-relaxed uppercase">{errorHint}</p>
+           </div>
+        )}
+
         {!file ? (
           <div 
             onClick={() => fileInputRef.current?.click()}
@@ -181,7 +227,7 @@ export default function CreatePostPage() {
             <div className="aspect-video relative bg-black rounded-[2rem] overflow-hidden shadow-2xl border border-white/5 group">
                 <video src={videoPreview!} className="w-full h-full object-contain" autoPlay muted loop />
                 <button 
-                  onClick={() => { setFile(null); setVideoPreview(null); }}
+                  onClick={() => { setFile(null); setVideoPreview(null); setErrorHint(null); }}
                   className="absolute top-4 right-4 bg-black/60 backdrop-blur-md p-2 rounded-full text-white hover:bg-red-500 transition-colors"
                 >
                   <ArrowLeft className="rotate-45" size={20} />
