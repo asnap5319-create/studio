@@ -45,33 +45,35 @@ export default function CreatePostPage() {
   };
 
   /**
-   * Simple upload for small files or as fallback
+   * Simple upload for small files or as emergency fallback
    */
   const uploadSimple = async (file: File) => {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('upload_preset', UPLOAD_PRESET);
     
-    setUploadStatus("Uploading (Simple Mode)...");
+    setUploadStatus("Uploading (Standard Mode)...");
+    setUploadProgress(20);
     
     const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`, {
       method: 'POST',
       body: formData,
     });
 
-    const responseText = await response.text();
     if (!response.ok) {
-      throw new Error(responseText || `Upload Failed (${response.status})`);
+      const errorData = await response.json();
+      throw new Error(errorData.error?.message || `Upload Failed (${response.status})`);
     }
 
-    return JSON.parse(responseText);
+    setUploadProgress(100);
+    return await response.json();
   };
 
   /**
-   * Chunked upload for larger files
+   * Mega-Engine Chunked Upload v12.0
    */
   const uploadLargeFile = async (file: File) => {
-    const chunkSize = 6 * 1024 * 1024; // 6MB chunks
+    const chunkSize = 10 * 1024 * 1024; // 10MB chunks for better speed
     const totalChunks = Math.ceil(file.size / chunkSize);
     const uniqueUploadId = 'upload_' + Date.now() + Math.random().toString(36).substring(7);
 
@@ -99,22 +101,20 @@ export default function CreatePostPage() {
         }
       });
 
-      const responseText = await response.text();
-      let responseData: any = {};
-      try { responseData = JSON.parse(responseText); } catch (e) {}
-
       if (!response.ok) {
-        // Handle specific Cloudinary error for disabled chunking
-        if (responseText.includes("action is disabled")) {
-           setUploadStatus("Chunking disabled. Trying Simple Upload...");
-           return await uploadSimple(file);
+        const errorText = await response.text();
+        // If chunking is disabled, fallback to simple upload
+        if (errorText.includes("action is disabled") || errorText.includes("not enabled")) {
+          setUploadStatus("Auto-Switching to Standard Upload...");
+          return await uploadSimple(file);
         }
-        throw new Error(responseText || `HTTP ${response.status}`);
+        throw new Error(errorText || `HTTP ${response.status}`);
       }
 
       if (i === totalChunks - 1) {
-        resultData = responseData;
+        resultData = await response.json();
       }
+      
       setUploadProgress(Math.round(((i + 1) / totalChunks) * 100));
     }
 
@@ -127,21 +127,21 @@ export default function CreatePostPage() {
     setIsUploading(true);
     setUploadProgress(0);
     setErrorHint(null);
-    setUploadStatus('Preparing...');
+    setUploadStatus('Connecting to Cloud...');
 
     try {
       let uploadResult = null;
       
-      // If file is relatively small, use simple upload
-      if (file.size < 20 * 1024 * 1024) {
-        uploadResult = await uploadSimple(file);
-      } else {
+      // Use Chunked upload for files > 10MB
+      if (file.size > 10 * 1024 * 1024) {
         uploadResult = await uploadLargeFile(file);
+      } else {
+        uploadResult = await uploadSimple(file);
       }
 
-      if (!uploadResult?.secure_url) throw new Error("Upload failed to return a secure URL.");
+      if (!uploadResult?.secure_url) throw new Error("Cloud did not return a valid URL.");
 
-      setUploadStatus('Saving to Database...');
+      setUploadStatus('Finalizing...');
       
       const postData = {
         userId: user.uid,
@@ -158,22 +158,24 @@ export default function CreatePostPage() {
 
       await addDoc(collection(firestore, 'users', user.uid, 'posts'), postData);
 
-      toast({ title: "Video Uploaded! 🎬", description: "Your reel is now live." });
+      toast({ title: "Video Uploaded! 🎬", description: "Aapki reel live ho gayi hai." });
       router.push('/');
     } catch (error: any) {
-      console.error("Post Error:", error);
+      console.error("Upload Critical Error:", error);
       const msg = error.message || "";
       
       if (msg.includes("action is disabled")) {
-        setErrorHint("Cloudinary Settings में जाकर 'Unsigned Chunked Uploads' को Enable करें।");
-      } else if (msg.includes("Too Large") || msg.includes("size")) {
-        setErrorHint("फाइल बहुत बड़ी है। कृपया Cloudinary डैशबोर्ड में लिमिट बढ़ाएं।");
+        setErrorHint("Cloudinary Settings में 'Unsigned Chunked Uploads' को ON करें।");
+      } else if (msg.includes("size")) {
+        setErrorHint("फाइल बहुत बड़ी है। कृपया Cloudinary में लिमिट बढ़ाएं।");
+      } else {
+        setErrorHint("नेटवर्क की दिक्कत है या Cloudinary सेटिंग्स चेक करें।");
       }
 
       toast({ 
         variant: 'destructive', 
         title: "Upload Failed", 
-        description: "कुछ गलती हुई है। विवरण नीचे देखें।" 
+        description: "Kuch galti hui hai. Details niche dekhein." 
       });
     } finally {
       setIsUploading(false);
@@ -188,23 +190,23 @@ export default function CreatePostPage() {
           <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full bg-secondary/50">
             <ArrowLeft />
           </Button>
-          <h1 className="text-xl font-black uppercase tracking-tighter">Post Video</h1>
+          <h1 className="text-xl font-black uppercase tracking-tighter">Post Reel</h1>
         </div>
         <Button 
           disabled={!file || isUploading} 
           onClick={handlePost}
           className="bg-primary text-white font-black uppercase text-xs px-6 rounded-xl h-10 shadow-lg shadow-primary/20 transition-all active:scale-95"
         >
-          {isUploading ? <Loader2 className="animate-spin h-4 w-4" /> : "Share"}
+          {isUploading ? <Loader2 className="animate-spin h-4 w-4" /> : "Post"}
         </Button>
       </header>
 
       <main className="p-6 max-w-lg mx-auto space-y-8 animate-in fade-in duration-500">
         {errorHint && (
-           <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-2xl flex items-start gap-3 animate-bounce">
+           <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-2xl flex items-start gap-3">
               <AlertCircle className="text-destructive shrink-0" size={18} />
               <div className="space-y-1">
-                <p className="text-xs font-black text-destructive uppercase">Cloudinary Config Needed:</p>
+                <p className="text-xs font-black text-destructive uppercase">Required Action:</p>
                 <p className="text-[10px] font-bold text-destructive/80 leading-relaxed uppercase">{errorHint}</p>
               </div>
            </div>
@@ -225,7 +227,7 @@ export default function CreatePostPage() {
           </div>
         ) : (
           <div className="space-y-6">
-            <div className="aspect-video relative bg-black rounded-[2rem] overflow-hidden shadow-2xl border border-white/5 group">
+            <div className="aspect-video relative bg-black rounded-[2rem] overflow-hidden shadow-2xl border border-white/5">
                 <video src={videoPreview!} className="w-full h-full object-contain" autoPlay muted loop />
                 <button 
                   onClick={() => { setFile(null); setVideoPreview(null); setErrorHint(null); }}
@@ -264,7 +266,7 @@ export default function CreatePostPage() {
                 </div>
 
                 <div className="space-y-4">
-                   <h2 className="text-2xl font-black uppercase tracking-tighter italic">Uploading...</h2>
+                   <h2 className="text-2xl font-black uppercase tracking-tighter">Uploading...</h2>
                    <div className="space-y-2">
                       <div className="flex justify-between text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mb-1">
                          <span>Progress</span>
