@@ -58,7 +58,8 @@ function CreatePostContent() {
     const uploadPreset = "video_upload";
     const uniqueUploadId = `hot_mega_${Date.now()}_${Math.random().toString(36).substring(7)}`;
     
-    const chunkSize = 5 * 1024 * 1024; 
+    // Cloudinary standard chunk size is 5MB. Using slightly more (6MB) for stability.
+    const chunkSize = 6 * 1024 * 1024; 
     const totalChunks = Math.ceil(file.size / chunkSize);
     
     let uploadedBytes = 0;
@@ -70,52 +71,64 @@ function CreatePostContent() {
       const chunk = file.slice(start, end);
 
       const formData = new FormData();
-      formData.append('file', chunk);
       formData.append('upload_preset', uploadPreset);
       formData.append('cloud_name', cloudName);
-      formData.append('resource_type', 'video');
+      formData.append('file', chunk);
       
       const contentRange = `bytes ${start}-${end - 1}/${file.size}`;
       
       setStatusMessage(`Mega Upload: Part ${chunkIndex + 1} of ${totalChunks}...`);
 
-      try {
-        const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/upload`, {
-          method: 'POST',
-          body: formData,
-          headers: {
-            'X-Unique-Upload-Id': uniqueUploadId,
-            'Content-Range': contentRange,
-          },
-        });
+      let retryCount = 0;
+      const maxRetries = 3;
+      let chunkSuccess = false;
 
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          console.error("Chunk Error Data:", errorData);
-          
-          const errorMsg = errorData.error?.message || errorData.message || "";
-          
-          // Detect size limit or server rejection
-          if (errorMsg.includes("too large") || errorMsg.includes("104857600") || response.status === 413 || Object.keys(errorData).length === 0) {
-              setErrorHint(true);
-              throw new Error("Bhai, server 100MB ke upar ruk raha hai. Dashboard check karein.");
+      while (!chunkSuccess && retryCount < maxRetries) {
+        try {
+          const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/upload`, {
+            method: 'POST',
+            body: formData,
+            headers: {
+              'X-Unique-Upload-Id': uniqueUploadId,
+              'Content-Range': contentRange,
+            },
+          });
+
+          if (!response.ok) {
+            const errorText = await response.text().catch(() => "");
+            let errorData: any = {};
+            try { errorData = JSON.parse(errorText); } catch (e) {}
+            
+            console.error(`Chunk ${chunkIndex} Error (Attempt ${retryCount + 1}):`, { status: response.status, errorData, text: errorText });
+            
+            const errorMsg = errorData.error?.message || errorData.message || errorText || "";
+            
+            // Check for specific large file restrictions
+            if (response.status === 413 || errorMsg.toLowerCase().includes("too large") || errorMsg.includes("104857600")) {
+                setErrorHint(true);
+                throw new Error("Bhai, server 100MB ke upar ruk raha hai. Cloudinary dashboard check karein.");
+            }
+            
+            throw new Error(errorMsg || `Server rejected part ${chunkIndex + 1}`);
           }
+
+          const result = await response.json();
           
-          throw new Error(errorMsg || "Server rejected this part.");
-        }
+          uploadedBytes += chunk.size;
+          const percent = Math.round((uploadedBytes / file.size) * 100);
+          setUploadProgress(percent > 100 ? 100 : percent);
 
-        const result = await response.json();
-        
-        uploadedBytes += chunk.size;
-        const percent = Math.round((uploadedBytes / file.size) * 100);
-        setUploadProgress(percent > 100 ? 100 : percent);
-
-        if (chunkIndex === totalChunks - 1) {
-          finalResult = result;
+          if (chunkIndex === totalChunks - 1) {
+            finalResult = result;
+          }
+          chunkSuccess = true;
+        } catch (err: any) {
+          retryCount++;
+          if (retryCount >= maxRetries) throw err;
+          console.warn(`Retry attempt ${retryCount} for chunk ${chunkIndex} due to:`, err.message);
+          // Wait before retrying (exponential backoff)
+          await new Promise(r => setTimeout(r, 2000 * retryCount)); 
         }
-      } catch (err: any) {
-        console.error(`Chunk ${chunkIndex} failed:`, err);
-        throw err;
       }
     }
     return finalResult;
