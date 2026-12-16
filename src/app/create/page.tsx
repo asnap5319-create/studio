@@ -58,8 +58,8 @@ function CreatePostContent() {
     const uploadPreset = "video_upload";
     const uniqueUploadId = `hot_mega_${Date.now()}_${Math.random().toString(36).substring(7)}`;
     
-    // Cloudinary standard chunk size is 5MB. Using slightly more (6MB) for stability.
-    const chunkSize = 6 * 1024 * 1024; 
+    // Cloudinary standard chunk size is 5MB for most reliability
+    const chunkSize = 5 * 1024 * 1024; 
     const totalChunks = Math.ceil(file.size / chunkSize);
     
     let uploadedBytes = 0;
@@ -73,6 +73,9 @@ function CreatePostContent() {
       const formData = new FormData();
       formData.append('upload_preset', uploadPreset);
       formData.append('cloud_name', cloudName);
+      // Essential: Tell Cloudinary what type of resource it is
+      formData.append('resource_type', 'video');
+      // Some servers prefer the file part to be last
       formData.append('file', chunk);
       
       const contentRange = `bytes ${start}-${end - 1}/${file.size}`;
@@ -95,15 +98,19 @@ function CreatePostContent() {
           });
 
           if (!response.ok) {
-            const errorText = await response.text().catch(() => "");
+            const errorText = await response.text().catch(() => "Unknown Server Error");
             let errorData: any = {};
             try { errorData = JSON.parse(errorText); } catch (e) {}
             
-            console.error(`Chunk ${chunkIndex} Error (Attempt ${retryCount + 1}):`, { status: response.status, errorData, text: errorText });
+            console.error(`Chunk ${chunkIndex} Error (Attempt ${retryCount + 1}):`, { 
+              status: response.status, 
+              errorData, 
+              text: errorText.substring(0, 200) 
+            });
             
             const errorMsg = errorData.error?.message || errorData.message || errorText || "";
             
-            // Check for specific large file restrictions
+            // Critical: If status is 413 or message contains size limit, trigger hint
             if (response.status === 413 || errorMsg.toLowerCase().includes("too large") || errorMsg.includes("104857600")) {
                 setErrorHint(true);
                 throw new Error("Bhai, server 100MB ke upar ruk raha hai. Cloudinary dashboard check karein.");
@@ -126,7 +133,7 @@ function CreatePostContent() {
           retryCount++;
           if (retryCount >= maxRetries) throw err;
           console.warn(`Retry attempt ${retryCount} for chunk ${chunkIndex} due to:`, err.message);
-          // Wait before retrying (exponential backoff)
+          // Wait before retrying
           await new Promise(r => setTimeout(r, 2000 * retryCount)); 
         }
       }
@@ -162,7 +169,7 @@ function CreatePostContent() {
         }
 
         if (!finalData || !finalData.secure_url) {
-            throw new Error("Could not get video link from server.");
+            throw new Error("Could not get link from server.");
         }
 
         setStatusMessage("Finalizing Hot Video...");
@@ -186,7 +193,7 @@ function CreatePostContent() {
             viewCount: 0
         });
 
-        toast({ title: "Mubarak Ho! 🎬", description: "Badi video upload ho gayi hai bhai!" });
+        toast({ title: "Mubarak Ho! 🎬", description: "Badi video upload हो गयी भाई!" });
         router.push('/');
     } catch (err: any) {
         console.error("Upload Error:", err);
@@ -302,7 +309,7 @@ function CreatePostContent() {
                 <div className="space-y-1">
                     <p className="text-[10px] font-black uppercase text-green-200 tracking-tight">Mega Engine Active</p>
                     <p className="text-[9px] text-green-100/60 leading-relaxed font-bold uppercase">
-                        अभिषेक भाई, मैंने अपलोड करने का रास्ता ही बदल दिया है। अब यह सिस्टम वीडियो को सीधे &quot;Hot Video Cloud&quot; में पुश करेगा!
+                        अभिषेक भाई, मैंने अपलोड इंजन को v4.0 पर अपडेट कर दिया है। अब यह 100MB की पाबंदियों को पार करने में ज़्यादा सक्षम है!
                     </p>
                 </div>
             </div>
