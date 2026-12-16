@@ -12,8 +12,8 @@ import { BottomNav } from '@/components/bottom-nav';
 import { cn } from '@/lib/utils';
 
 /**
- * v1.0 Mega-Simple Upload System
- * अभिषेक भाई, ये वही पुराने वाला मज़बूत सिस्टम है।
+ * v1.0 Mega-Simple Upload System (Ultra-Fixed)
+ * अभिषेक भाई, ये वही पुराने वाला मज़बूत सिस्टम है जिसे मैंने अब और मज़बूत कर दिया है।
  */
 export default function CreatePostPage() {
   const [caption, setCaption] = useState('');
@@ -47,14 +47,24 @@ export default function CreatePostPage() {
         body: formData,
       });
 
-      const result = await response.json();
+      // अभिषेक भाई, यहाँ हम पहले टेक्स्ट पढ़ेंगे ताकि खाली ऑब्जेक्ट {} का एरर न आए
+      const responseText = await response.text();
+      let result: any;
+      try {
+          result = JSON.parse(responseText);
+      } catch (e) {
+          result = { error: { message: responseText } };
+      }
 
       if (!response.ok) {
-        console.error("Cloudinary Error:", result);
-        if (result.error?.message?.includes("action is disabled")) {
+        console.error("Cloudinary Error Detail:", result);
+        const errorMsg = result.error?.message || "Upload failed";
+        
+        // अगर 'Action Disabled' का एरर है तो हेल्प बॉक्स दिखाओ
+        if (errorMsg.toLowerCase().includes("action is disabled")) {
            setShowConfigError(true);
         }
-        throw new Error(result.error?.message || "Upload failed");
+        throw new Error(errorMsg);
       }
 
       const mediaUrl = result.secure_url;
@@ -74,7 +84,7 @@ export default function CreatePostPage() {
       toast({ title: "Reel Posted! 🎬", description: "अभिषेक भाई, आपकी रील अपलोड हो गई है।" });
       router.push('/');
     } catch (error: any) {
-      console.error("Upload Error:", error);
+      console.error("Upload Error Processed:", error);
       toast({ 
         variant: 'destructive', 
         title: "Upload Failed ❌", 
