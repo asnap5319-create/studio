@@ -3,13 +3,13 @@
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase, useUser } from '@/firebase';
-import { collection, addDoc, serverTimestamp, doc } from 'firebase/firestore';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { ArrowLeft, Upload, Loader2, Play, Clapperboard, CheckCircle2, AlertTriangle, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { BottomNav } from '@/components/bottom-nav';
+import { cn } from '@/lib/utils';
 
 export default function CreatePostPage() {
   const [caption, setCaption] = useState('');
@@ -25,11 +25,12 @@ export default function CreatePostPage() {
   const { toast } = useToast();
   const router = useRouter();
 
+  // अभिषेक भाई, ये आपके डैशबोर्ड की सेटिंग्स हैं (Unsigned)
   const cloudName = "asnap";
   const uploadPreset = "asnap.upload";
 
   const uploadLargeFile = async (fileToUpload: File) => {
-    const chunkSize = 10 * 1024 * 1024; // 10MB per part
+    const chunkSize = 10 * 1024 * 1024; // 10MB प्रति हिस्सा
     const totalChunks = Math.ceil(fileToUpload.size / chunkSize);
     const uniqueUploadId = 'asnap_' + Date.now() + '_' + Math.random().toString(36).substring(7);
 
@@ -59,8 +60,10 @@ export default function CreatePostPage() {
       if (!response.ok) {
         const errorText = await response.text();
         console.error("Cloudinary Chunk Error Detail:", errorText);
+        
+        // अभिषेक भाई, अगर 'Unknown API key' आए तो मतलब क्लाउड नेम चेक करना होगा
         if (errorText.includes("key") || errorText.includes("API") || response.status === 400) {
-           setErrorHint("अभिषेक भाई, Cloudinary Dashboard में 'Cloud Name' चेक करो कि वह 'asnap' ही है न?");
+           setErrorHint("अभिषेक भाई, Cloudinary में चेक करो कि 'Cloud Name' सिर्फ 'asnap' ही है न? 'Unknown API key' का एरर आ रहा है।");
         }
         throw new Error(errorText || `HTTP ${response.status}`);
       }
@@ -100,7 +103,7 @@ export default function CreatePostPage() {
       router.push('/');
     } catch (error: any) {
       console.error(error);
-      toast({ variant: 'destructive', title: "Upload Failed", description: "नेटवर्क चेक करो अभिषेक भाई!" });
+      toast({ variant: 'destructive', title: "Upload Failed", description: "नेटवर्क या क्लाउड नेम चेक करो अभिषेक भाई!" });
     } finally {
       setIsUploading(false);
       setUploadProgress(0);
@@ -152,7 +155,7 @@ export default function CreatePostPage() {
           <div className="space-y-4">
             <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest ml-1">Write Caption</p>
             <Textarea 
-              placeholder="Kuch likho bhai... (e.g. #AsnapReel)"
+              placeholder="Kuch likho भाई... (e.g. #AsnapReel)"
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               className="min-h-[100px] bg-background/50 border-white/10 rounded-2xl p-5 text-sm font-medium resize-none focus:ring-primary"
