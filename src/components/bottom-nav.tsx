@@ -1,6 +1,6 @@
 "use client";
 
-import { Home, Search, Clapperboard, MessageCircle, CircleUser } from "lucide-react";
+import { Home, Search, PlusSquare, Clapperboard, CircleUser } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -12,8 +12,8 @@ import type { UserProfile } from "@/models/user";
 const navItems = [
   { href: "/", label: "Home", icon: Home },
   { href: "/discover", label: "Search", icon: Search },
+  { href: "/create", label: "Post", icon: PlusSquare },
   { href: "/reels", label: "Reels", icon: Clapperboard },
-  { href: "/messages", label: "Inbox", icon: MessageCircle },
   { href: "/profile", label: "Profile", icon: CircleUser },
 ];
 
