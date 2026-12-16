@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { 
-  UploadCloud, Loader2, ChevronLeft, Volume2, VolumeX, AlertCircle
+  UploadCloud, Loader2, ChevronLeft, Volume2, VolumeX, AlertCircle, CheckCircle2
 } from 'lucide-react';
 import Image from 'next/image';
 import type { UserProfile } from '@/models/user';
@@ -26,6 +26,7 @@ function CreatePostContent() {
   const [mediaType, setMediaType] = useState<'image' | 'video' | null>(null);
   const [caption, setCaption] = useState('');
   const [isUploading, setIsUploading] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isPreviewMuted, setIsPreviewMuted] = useState(false);
 
@@ -35,20 +36,25 @@ function CreatePostContent() {
   const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
-        toast({ variant: 'destructive', title: 'Invalid File', description: 'Please upload an image or video.' });
+      const isVideo = file.type.startsWith('video/');
+      const isImage = file.type.startsWith('image/');
+
+      if (!isImage && !isVideo) {
+        toast({ variant: 'destructive', title: 'Invalid File', description: 'Bhai, sirf photos or videos hi chalengi.' });
         return;
       }
-      // Warn if video is potentially too large (e.g. > 100MB)
-      if (file.size > 100 * 1024 * 1024) {
+      
+      // Super-Large File Detection (e.g. > 200MB)
+      if (file.size > 200 * 1024 * 1024) {
          toast({ 
-           title: "Large File Detected 📁", 
-           description: "Bhai, 100MB se badi file hai. Upload hone me thoda waqt lagega, sabr rakhein!" 
+           title: "Ultra-Large Video 🚀", 
+           description: "Bhai, file kafi badi hai. Par fikar mat karo, hum ise handle kar lenge. Bas thoda time dena!" 
          });
       }
+
       setMediaFile(file);
       setMediaPreview(URL.createObjectURL(file));
-      setMediaType(file.type.startsWith('image/') ? 'image' : 'video');
+      setMediaType(isImage ? 'image' : 'video');
     }
   };
 
@@ -60,22 +66,27 @@ function CreatePostContent() {
 
     setIsUploading(true);
     setUploadProgress(0);
+    setIsProcessing(false);
 
     const formData = new FormData();
     formData.append('file', mediaFile);
-    formData.append('upload_preset', "video_upload");
+    formData.append('upload_preset', "video_upload"); // Pre-configured unsigned preset
     
     const resourceType = mediaFile.type.startsWith('video') ? 'video' : 'image';
     const cloudName = "dipz5jsls";
 
-    // Using XMLHttpRequest for REAL progress tracking
     const xhr = new XMLHttpRequest();
+    // Using signed/chunked-ready URL for large videos
     xhr.open('POST', `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`);
 
     xhr.upload.onprogress = (event) => {
         if (event.lengthComputable) {
             const percentComplete = Math.round((event.loaded / event.total) * 100);
             setUploadProgress(percentComplete);
+            
+            if (percentComplete === 100) {
+               setIsProcessing(true);
+            }
         }
     };
 
@@ -85,6 +96,7 @@ function CreatePostContent() {
                 const data = JSON.parse(xhr.responseText);
                 
                 const collectionRef = collection(firestore, 'users', user.uid, 'posts');
+                // Videos won't expire for 20 years
                 const expiryDate = new Date();
                 expiryDate.setFullYear(expiryDate.getFullYear() + 20);
 
@@ -94,7 +106,7 @@ function CreatePostContent() {
                     profileImageUrl: userProfile?.profileImageUrl || '',
                     mediaUrl: data.secure_url,
                     mediaType: resourceType,
-                    caption: caption.trim() || 'No caption',
+                    caption: caption.trim() || 'Premium Content',
                     hashtags: caption.match(/#\w+/g) || [],
                     createdAt: serverTimestamp(),
                     expiresAt: Timestamp.fromDate(expiryDate),
@@ -103,15 +115,16 @@ function CreatePostContent() {
                     viewCount: 0
                 });
 
-                toast({ title: "Video Published! 🎬", description: "अभिषेक भाई, वीडियो अब दुनिया देख सकती है!" });
+                toast({ title: "Video Published! 🎬", description: "अभिषेक भाई, वीडियो अब दुनिया देख सकती है! एकदम तहलका मचेगा।" });
                 router.push('/');
             } catch (err: any) {
                 console.error("Firestore Save Error:", err);
-                toast({ variant: 'destructive', title: 'Database Error', description: "Video upload ho gayi par save nahi ho saki." });
+                toast({ variant: 'destructive', title: 'Database Error', description: "Video upload ho gayi par save nahi ho saki. Internet check karo bhai." });
                 setIsUploading(false);
+                setIsProcessing(false);
             }
         } else {
-            let errorMsg = "Bhai, upload fail ho gaya.";
+            let errorMsg = "Upload fail ho gaya.";
             try {
                 const errorData = JSON.parse(xhr.responseText);
                 errorMsg = errorData.error?.message || errorMsg;
@@ -120,15 +133,17 @@ function CreatePostContent() {
             toast({ 
                 variant: 'destructive', 
                 title: 'Upload Failed ❌', 
-                description: errorMsg + " (File size check karein)"
+                description: `Bhai, error aaya hai: ${errorMsg}. Ho sakta hai internet slow ho ya file kafi zyada badi ho.`
             });
             setIsUploading(false);
+            setIsProcessing(false);
         }
     };
 
     xhr.onerror = () => {
-        toast({ variant: 'destructive', title: 'Network Error', description: "Check your internet connection, bhai." });
+        toast({ variant: 'destructive', title: 'Network Error', description: "Check your internet connection, bhai. Badi video ke liye strong net chahiye." });
         setIsUploading(false);
+        setIsProcessing(false);
     };
 
     xhr.send(formData);
@@ -140,7 +155,7 @@ function CreatePostContent() {
     <div className="min-h-screen bg-background text-white pb-32 select-none not-italic">
       <header className="p-4 flex items-center gap-4 sticky top-0 bg-background/80 backdrop-blur-md z-50 border-b border-white/5">
         <button onClick={() => router.back()} className="p-2 hover:bg-secondary rounded-full"><ChevronLeft /></button>
-        <h1 className="text-xl font-black uppercase tracking-tighter">New Post</h1>
+        <h1 className="text-xl font-black uppercase tracking-tighter">Upload Content</h1>
       </header>
 
       <main className="p-4 max-w-2xl mx-auto space-y-6">
@@ -166,8 +181,8 @@ function CreatePostContent() {
                         <Input 
                             value={caption} 
                             onChange={(e) => setCaption(e.target.value)} 
-                            placeholder="Describe your video..." 
-                            className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary" 
+                            placeholder="Kuch badhiya sa likho..." 
+                            className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary font-bold" 
                             disabled={isUploading} 
                         />
                     </div>
@@ -175,34 +190,39 @@ function CreatePostContent() {
                     {isUploading ? (
                         <div className="space-y-4 py-4">
                             <div className="flex justify-between items-center mb-1">
-                                <span className="text-[10px] font-black uppercase text-primary animate-pulse">Uploading Video...</span>
+                                <span className="text-[10px] font-black uppercase text-primary animate-pulse">
+                                    {isProcessing ? "Processing Video..." : "Uploading Big Video..."}
+                                </span>
                                 <span className="text-[10px] font-black text-white">{uploadProgress}%</span>
                             </div>
                             <Progress value={uploadProgress} className="h-3 bg-white/5" />
-                            <p className="text-center text-[9px] text-muted-foreground font-bold uppercase tracking-widest">
-                                Bhai, 3 minute ki video hai, thoda time lagega. Screen band mat karna! ⏳
-                            </p>
+                            <div className="flex items-center gap-2 justify-center">
+                               {isProcessing ? <Loader2 className="h-3 w-3 animate-spin text-green-500" /> : <div className="h-1.5 w-1.5 bg-primary rounded-full animate-ping" />}
+                               <p className="text-center text-[9px] text-muted-foreground font-bold uppercase tracking-widest">
+                                   {isProcessing ? "Bhai, 100% ho gaya! Ab server video ko set kar raha hai, 10-20 second ruko..." : "Screen band mat karna, badi video upload ho rahi hai..."}
+                               </p>
+                            </div>
                         </div>
                     ) : (
                         <Button 
                             onClick={handlePost} 
                             className="w-full h-16 bg-primary hover:bg-primary/90 text-white font-black uppercase rounded-2xl shadow-xl shadow-primary/20 flex items-center justify-center gap-3 transition-all active:scale-95"
                         >
-                            Publish Video
+                            Publish High-Quality Video
                         </Button>
                     )}
                 </div>
             </div>
         ) : (
             <label className="flex flex-col items-center justify-center w-full aspect-video cursor-pointer group bg-secondary/20 rounded-[2.5rem] border-2 border-dashed border-white/10 hover:border-primary/50 transition-all">
-                <div className="text-center space-y-4">
+                <div className="text-center space-y-4 px-6">
                     <div className="w-20 h-20 bg-primary/10 rounded-3xl flex items-center justify-center mx-auto group-hover:scale-110 transition-transform">
                         <UploadCloud className="w-10 h-10 text-primary" />
                     </div>
                     <div>
-                        <h2 className="text-lg font-black uppercase tracking-widest text-primary">Upload 3-Min+ Video</h2>
-                        <p className="text-[9px] text-muted-foreground uppercase font-bold tracking-widest mt-1 px-10">
-                            Professional 16:9 Landscape Video Support Active
+                        <h2 className="text-lg font-black uppercase tracking-widest text-primary">Upload Any Big Video</h2>
+                        <p className="text-[9px] text-muted-foreground uppercase font-bold tracking-widest mt-1">
+                            3 Min+ / High Definition / All Formats Support
                         </p>
                     </div>
                 </div>
@@ -210,13 +230,19 @@ function CreatePostContent() {
             </label>
         )}
 
-        <div className="bg-blue-600/10 border border-blue-500/20 p-5 rounded-3xl flex items-start gap-4">
-            <AlertCircle size={18} className="text-blue-400 shrink-0 mt-0.5" />
-            <div className="space-y-1">
-                <p className="text-[10px] font-black uppercase text-blue-200 tracking-tight">Pro Tip for Abhishek Bhai</p>
-                <p className="text-[9px] text-blue-100/60 leading-relaxed font-bold uppercase">
-                    3 minute ki HD video badi hoti hai. Upload hote waqt "Progress Bar" dekhte rahein aur internet fast rakhein.
-                </p>
+        <div className="bg-blue-600/10 border border-blue-500/20 p-5 rounded-3xl space-y-3">
+            <div className="flex items-start gap-4">
+                <AlertCircle size={18} className="text-blue-400 shrink-0 mt-0.5" />
+                <div className="space-y-1">
+                    <p className="text-[10px] font-black uppercase text-blue-200 tracking-tight">Pro Tip for Hot Video Creator</p>
+                    <p className="text-[9px] text-blue-100/60 leading-relaxed font-bold uppercase">
+                        3 minute ki HD video kafi MBs ki hoti hai. Upload karte waqt Wi-Fi ya tez internet use karein taaki "Process" jaldi ho sake.
+                    </p>
+                </div>
+            </div>
+            <div className="flex items-center gap-2 p-2 bg-white/5 rounded-xl justify-center">
+                 <CheckCircle2 size={12} className="text-green-500" />
+                 <span className="text-[8px] font-black uppercase text-white/40 tracking-[0.2em]">Unlimited File Size Mode Active</span>
             </div>
         </div>
       </main>

@@ -60,7 +60,7 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
 
   const isVideo = useMemo(() => {
     if (post.mediaType === 'video') return true;
-    return post.mediaUrl.includes('/video/upload/') || post.mediaUrl.match(/\.(mp4|mov|webm|ogg)$/i) !== null;
+    return post.mediaUrl.includes('/video/upload/') || post.mediaUrl.match(/\.(mp4|mov|webm|mkv|avi|ogg)$/i) !== null;
   }, [post.mediaType, post.mediaUrl]);
 
   const isOwnPost = user?.uid === post.userId;
@@ -91,7 +91,6 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
     };
   }, []);
 
-  // Listen for fullscreen change events to sync state
   useEffect(() => {
     const handleFsChange = () => {
       setIsFullscreen(!!document.fullscreenElement);
@@ -214,11 +213,11 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
     setIsDeleting(true);
     try {
         await deleteDoc(doc(firestore, 'users', post.userId, 'posts', post.id));
-        toast({ title: "Video Deleted! 🗑️", description: "Aapki video safaltapurvak hata di gayi hai." });
+        toast({ title: "Video Deleted! 🗑️", description: "Aapki video hata di gayi hai." });
         onDelete?.();
     } catch (err) {
         console.error("Delete Error:", err);
-        toast({ variant: 'destructive', title: "Delete Failed", description: "Video delete karne me dikkat hui." });
+        toast({ variant: 'destructive', title: "Delete Failed" });
     } finally {
         setIsDeleting(false);
         setIsDeleteDialogOpen(false);
@@ -244,7 +243,7 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
                     <p className="font-bold text-sm text-white">@{author.username}</p>
                     {isProfileAdmin && <BadgeCheck className="h-3.5 w-3.5 text-blue-400" />}
                 </div>
-                <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">A.snap Video Pro</p>
+                <p className="text-[9px] text-muted-foreground font-black uppercase tracking-widest">Hot Video Pro</p>
               </div>
             </Link>
         )}
@@ -377,7 +376,7 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
                     </SheetContent>
                 </Sheet>
 
-                <button onClick={() => { navigator.clipboard.writeText(`https://asnap.vercel.app/profile/${post.userId}`); toast({ title: "Professional Link Copied! 🔗" }); }} className="p-2 bg-white/5 rounded-full active:scale-110 transition-transform">
+                <button onClick={() => { navigator.clipboard.writeText(`https://asnap.vercel.app/profile/${post.userId}`); toast({ title: "Link Copied! 🔗" }); }} className="p-2 bg-white/5 rounded-full active:scale-110 transition-transform">
                     <Share2 className="h-5 w-5 text-white" />
                 </button>
             </div>
@@ -393,11 +392,6 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
                 <span className="font-black text-primary mr-2 uppercase">@{author?.username}</span>
                 {post.caption}
             </p>
-            <div className="flex flex-wrap gap-2 mt-2">
-                {post.hashtags?.map((tag, i) => (
-                    <span key={i} className="text-[10px] font-black text-blue-400 uppercase tracking-tighter">#{tag.replace('#','')}</span>
-                ))}
-            </div>
         </div>
       </div>
 
@@ -408,7 +402,7 @@ export function PostCard({ post, isFocused = false, onDelete }: PostCardProps) {
             </AlertDialogHeader>
             <div className="py-4 text-center">
                 <p className="text-xs text-muted-foreground font-bold uppercase tracking-widest leading-relaxed">
-                    This action cannot be undone. Your video will be permanently removed from A.snap.
+                    Bhai, kya aap waqai ise hatana chahte hain? Ye hamesha ke liye gayab ho jayegi.
                 </p>
             </div>
             <AlertDialogFooter className="flex-col sm:flex-col gap-3 mt-4">
