@@ -34,7 +34,7 @@ export function BottomNav() {
   const { data: userProfile } = useDoc<UserProfile>(userRef);
 
   return (
-    <nav className="fixed bottom-0 left-0 z-50 w-full border-t border-white/5 bg-background/95 backdrop-blur-xl shadow-[0_-5px_20px_rgba(0,0,0,0.5)]">
+    <nav className="fixed bottom-0 left-0 z-50 w-full border-t border-white/5 bg-black/95 backdrop-blur-xl shadow-[0_-5px_20px_rgba(0,0,0,0.8)]">
       <div className="grid h-16 grid-cols-3 max-w-lg mx-auto">
         {navItems.map((item) => {
           const isActive = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
@@ -44,13 +44,13 @@ export function BottomNav() {
             <Link
               key={item.href}
               href={item.href}
-              className="inline-flex flex-col items-center justify-center px-1 hover:bg-white/5 group"
+              className="inline-flex flex-col items-center justify-center px-1 hover:bg-white/5 group transition-all"
             >
               <div className="relative flex flex-col items-center">
                 {isProfile && user && userProfile?.profileImageUrl ? (
                   <div className={cn(
-                    "w-6 h-6 rounded-full overflow-hidden border-2 transition-all duration-300",
-                    isActive ? "border-primary scale-110 shadow-[0_0_10px_rgba(255,51,102,0.5)]" : "border-transparent opacity-70"
+                    "w-7 h-7 rounded-full overflow-hidden border-2 transition-all duration-300",
+                    isActive ? "border-primary scale-110 shadow-[0_0_12px_rgba(255,51,102,0.6)]" : "border-transparent opacity-60"
                   )}>
                       <Avatar className="w-full h-full">
                           <AvatarImage src={userProfile.profileImageUrl} className="object-cover" />
@@ -62,15 +62,14 @@ export function BottomNav() {
                 ) : (
                   <item.icon
                     className={cn(
-                      "transition-all duration-300 w-6 h-6",
-                      isActive ? "text-primary scale-110 drop-shadow-[0_0_8px_rgba(255,51,102,0.4)]" : "text-white/50 group-hover:text-white"
+                      "transition-all duration-300 w-7 h-7",
+                      isActive ? "text-primary scale-110 drop-shadow-[0_0_10px_rgba(255,51,102,0.5)]" : "text-white/40 group-hover:text-white"
                     )}
                   />
                 )}
                 
-                {/* Active Indicator Dot */}
                 {isActive && (
-                  <div className="absolute -bottom-1.5 w-1 h-1 bg-primary rounded-full animate-in zoom-in duration-300" />
+                  <div className="absolute -bottom-2 w-1.5 h-1.5 bg-primary rounded-full animate-in zoom-in duration-300" />
                 )}
               </div>
             </Link>

@@ -28,7 +28,7 @@ function SplashScreen() {
         </div>
         <div className="absolute bottom-16 flex flex-col items-center gap-1.5">
              <p className="text-[10px] font-black uppercase tracking-[0.5em] text-white/30 not-italic">from</p>
-             <h2 className="text-xl font-black tracking-tighter text-white drop-shadow-md not-italic">HOT VIDEO</h2>
+             <h2 className="text-xl font-black tracking-tighter text-white drop-shadow-md not-italic uppercase">Hot Video</h2>
         </div>
     </div>
   );
@@ -47,15 +47,14 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <head>
-        <title>Hot Video | Premium 18+ Visual Sharing</title>
+        <title>Hot Video | Premium Visual Sharing</title>
         <meta name="description" content="Hot Video - Premium short video sharing. Watch, share, and chat." />
         <meta name="theme-color" content="#000000" />
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="icon" type="image/svg+xml" href="/logo.svg" />
-        {/* Secret Ad Script Added by User Request */}
         <script data-cfasync="false" src="https://bauval.org/14/5d91002dba0b08649da8b83d1867382e"></script>
       </head>
-      <body className={cn("min-h-screen bg-background font-sans antialiased overflow-x-hidden text-foreground not-italic")}>
+      <body className={cn("min-h-screen bg-black font-sans antialiased overflow-x-hidden text-foreground not-italic")}>
         <FirebaseClientProvider>
           <FCMHandler>
             <SplashScreen />
