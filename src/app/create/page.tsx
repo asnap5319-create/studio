@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { 
-  UploadCloud, Loader2, ChevronLeft, Volume2, VolumeX
+  UploadCloud, Loader2, ChevronLeft, Volume2, VolumeX, AlertCircle
 } from 'lucide-react';
 import Image from 'next/image';
 import type { UserProfile } from '@/models/user';
@@ -39,64 +39,99 @@ function CreatePostContent() {
         toast({ variant: 'destructive', title: 'Invalid File', description: 'Please upload an image or video.' });
         return;
       }
+      // Warn if video is potentially too large (e.g. > 100MB)
+      if (file.size > 100 * 1024 * 1024) {
+         toast({ 
+           title: "Large File Detected 📁", 
+           description: "Bhai, 100MB se badi file hai. Upload hone me thoda waqt lagega, sabr rakhein!" 
+         });
+      }
       setMediaFile(file);
       setMediaPreview(URL.createObjectURL(file));
       setMediaType(file.type.startsWith('image/') ? 'image' : 'video');
     }
   };
 
-  const handlePost = async () => {
+  const handlePost = () => {
     if (!user || !mediaFile || !firestore) {
         if (!user) toast({ variant: 'destructive', title: 'Login Required' });
         return;
     }
 
     setIsUploading(true);
-    setUploadProgress(10);
+    setUploadProgress(0);
 
-    try {
-        const formData = new FormData();
-        formData.append('file', mediaFile);
-        formData.append('upload_preset', "video_upload");
-        
-        const resourceType = mediaFile.type.startsWith('video') ? 'video' : 'image';
-        const response = await fetch(`https://api.cloudinary.com/v1_1/dipz5jsls/${resourceType}/upload`, {
-            method: 'POST',
-            body: formData
-        });
+    const formData = new FormData();
+    formData.append('file', mediaFile);
+    formData.append('upload_preset', "video_upload");
+    
+    const resourceType = mediaFile.type.startsWith('video') ? 'video' : 'image';
+    const cloudName = "dipz5jsls";
 
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error?.message || 'Upload failed.');
+    // Using XMLHttpRequest for REAL progress tracking
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`);
 
-        setUploadProgress(60);
+    xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+            const percentComplete = Math.round((event.loaded / event.total) * 100);
+            setUploadProgress(percentComplete);
+        }
+    };
 
-        const collectionRef = collection(firestore, 'users', user.uid, 'posts');
-        const expiryDate = new Date();
-        expiryDate.setFullYear(expiryDate.getFullYear() + 20);
+    xhr.onload = async () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+                const data = JSON.parse(xhr.responseText);
+                
+                const collectionRef = collection(firestore, 'users', user.uid, 'posts');
+                const expiryDate = new Date();
+                expiryDate.setFullYear(expiryDate.getFullYear() + 20);
 
-        await addDoc(collectionRef, {
-            userId: user.uid,
-            username: userProfile?.username || 'user',
-            profileImageUrl: userProfile?.profileImageUrl || '',
-            mediaUrl: data.secure_url,
-            mediaType: resourceType,
-            caption: caption.trim() || 'No caption',
-            hashtags: caption.match(/#\w+/g) || [],
-            createdAt: serverTimestamp(),
-            expiresAt: Timestamp.fromDate(expiryDate),
-            likeCount: 0,
-            commentCount: 0,
-            viewCount: 0
-        });
+                await addDoc(collectionRef, {
+                    userId: user.uid,
+                    username: userProfile?.username || 'user',
+                    profileImageUrl: userProfile?.profileImageUrl || '',
+                    mediaUrl: data.secure_url,
+                    mediaType: resourceType,
+                    caption: caption.trim() || 'No caption',
+                    hashtags: caption.match(/#\w+/g) || [],
+                    createdAt: serverTimestamp(),
+                    expiresAt: Timestamp.fromDate(expiryDate),
+                    likeCount: 0,
+                    commentCount: 0,
+                    viewCount: 0
+                });
 
-        setUploadProgress(100);
-        toast({ title: "Video Published! 🎬" });
-        router.push('/');
-    } catch (e: any) {
-        toast({ variant: 'destructive', title: 'Upload Failed ❌', description: e.message });
-    } finally {
+                toast({ title: "Video Published! 🎬", description: "अभिषेक भाई, वीडियो अब दुनिया देख सकती है!" });
+                router.push('/');
+            } catch (err: any) {
+                console.error("Firestore Save Error:", err);
+                toast({ variant: 'destructive', title: 'Database Error', description: "Video upload ho gayi par save nahi ho saki." });
+                setIsUploading(false);
+            }
+        } else {
+            let errorMsg = "Bhai, upload fail ho gaya.";
+            try {
+                const errorData = JSON.parse(xhr.responseText);
+                errorMsg = errorData.error?.message || errorMsg;
+            } catch (e) {}
+            
+            toast({ 
+                variant: 'destructive', 
+                title: 'Upload Failed ❌', 
+                description: errorMsg + " (File size check karein)"
+            });
+            setIsUploading(false);
+        }
+    };
+
+    xhr.onerror = () => {
+        toast({ variant: 'destructive', title: 'Network Error', description: "Check your internet connection, bhai." });
         setIsUploading(false);
-    }
+    };
+
+    xhr.send(formData);
   };
 
   if (isUserLoading) return <div className="flex h-screen items-center justify-center bg-background"><Loader2 className="animate-spin text-primary h-10 w-10" /></div>
@@ -120,7 +155,9 @@ function CreatePostContent() {
                     <button onClick={() => setIsPreviewMuted(!isPreviewMuted)} className="absolute bottom-4 right-4 p-3 bg-black/40 backdrop-blur-md rounded-full border border-white/10">
                         {isPreviewMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
                     </button>
-                    <button onClick={() => setMediaFile(null)} className="absolute top-4 left-4 px-4 py-2 bg-black/40 backdrop-blur-md rounded-full border border-white/10 text-[10px] font-black uppercase">Change File</button>
+                    {!isUploading && (
+                        <button onClick={() => { setMediaFile(null); setMediaPreview(null); }} className="absolute top-4 left-4 px-4 py-2 bg-black/40 backdrop-blur-md rounded-full border border-white/10 text-[10px] font-black uppercase">Change File</button>
+                    )}
                 </div>
 
                 <div className="space-y-4 bg-secondary/20 p-6 rounded-[2rem] border border-white/5">
@@ -135,13 +172,25 @@ function CreatePostContent() {
                         />
                     </div>
 
-                    <Button 
-                        onClick={handlePost} 
-                        disabled={isUploading} 
-                        className="w-full h-16 bg-primary hover:bg-primary/90 text-white font-black uppercase rounded-2xl shadow-xl shadow-primary/20 flex items-center justify-center gap-3 transition-all active:scale-95"
-                    >
-                        {isUploading ? <><Loader2 className="animate-spin h-6 w-6" /> Publishing...</> : "Publish Video"}
-                    </Button>
+                    {isUploading ? (
+                        <div className="space-y-4 py-4">
+                            <div className="flex justify-between items-center mb-1">
+                                <span className="text-[10px] font-black uppercase text-primary animate-pulse">Uploading Video...</span>
+                                <span className="text-[10px] font-black text-white">{uploadProgress}%</span>
+                            </div>
+                            <Progress value={uploadProgress} className="h-3 bg-white/5" />
+                            <p className="text-center text-[9px] text-muted-foreground font-bold uppercase tracking-widest">
+                                Bhai, 3 minute ki video hai, thoda time lagega. Screen band mat karna! ⏳
+                            </p>
+                        </div>
+                    ) : (
+                        <Button 
+                            onClick={handlePost} 
+                            className="w-full h-16 bg-primary hover:bg-primary/90 text-white font-black uppercase rounded-2xl shadow-xl shadow-primary/20 flex items-center justify-center gap-3 transition-all active:scale-95"
+                        >
+                            Publish Video
+                        </Button>
+                    )}
                 </div>
             </div>
         ) : (
@@ -151,20 +200,25 @@ function CreatePostContent() {
                         <UploadCloud className="w-10 h-10 text-primary" />
                     </div>
                     <div>
-                        <h2 className="text-lg font-black uppercase tracking-widest text-primary">Upload Video</h2>
-                        <p className="text-[9px] text-muted-foreground uppercase font-bold tracking-widest mt-1">Tap to select 16:9 Landscape Video</p>
+                        <h2 className="text-lg font-black uppercase tracking-widest text-primary">Upload 3-Min+ Video</h2>
+                        <p className="text-[9px] text-muted-foreground uppercase font-bold tracking-widest mt-1 px-10">
+                            Professional 16:9 Landscape Video Support Active
+                        </p>
                     </div>
                 </div>
-                <input type="file" className="hidden" accept="video/*,image/*" onChange={handleFileChange} disabled={isUploading} />
+                <input type="file" className="hidden" accept="video/*,image/*" onChange={handleFileChange} />
             </label>
         )}
 
-        {isUploading && (
-            <div className="space-y-3">
-                <Progress value={uploadProgress} className="h-1.5 bg-white/5" />
-                <p className="text-center text-[9px] font-black uppercase text-primary tracking-widest animate-pulse">Processing High Quality Upload...</p>
+        <div className="bg-blue-600/10 border border-blue-500/20 p-5 rounded-3xl flex items-start gap-4">
+            <AlertCircle size={18} className="text-blue-400 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+                <p className="text-[10px] font-black uppercase text-blue-200 tracking-tight">Pro Tip for Abhishek Bhai</p>
+                <p className="text-[9px] text-blue-100/60 leading-relaxed font-bold uppercase">
+                    3 minute ki HD video badi hoti hai. Upload hote waqt "Progress Bar" dekhte rahein aur internet fast rakhein.
+                </p>
             </div>
-        )}
+        </div>
       </main>
       <BottomNav />
     </div>
