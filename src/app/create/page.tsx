@@ -59,7 +59,7 @@ function CreatePostContent() {
     const uploadPreset = "video_upload";
     const uniqueUploadId = `hot_mega_${Date.now()}_${Math.random().toString(36).substring(7)}`;
     
-    // Chunk size: 5MB
+    // Chunk size: 5MB for maximum stability
     const chunkSize = 5 * 1024 * 1024; 
     const totalChunks = Math.ceil(file.size / chunkSize);
     
@@ -75,12 +75,12 @@ function CreatePostContent() {
       formData.append('upload_preset', uploadPreset);
       formData.append('cloud_name', cloudName);
       formData.append('resource_type', 'video');
-      // Crucial for Cloudinary chunking: file must be LAST
+      // Crucial: The file chunk must be the LAST item in the FormData
       formData.append('file', chunk);
       
       const contentRange = `bytes ${start}-${end - 1}/${file.size}`;
       
-      setStatusMessage(`Part ${chunkIndex + 1} of ${totalChunks}...`);
+      setStatusMessage(`Part ${chunkIndex + 1} of ${totalChunks} uploading...`);
 
       let retryCount = 0;
       const maxRetries = 3;
@@ -88,7 +88,7 @@ function CreatePostContent() {
 
       while (!chunkSuccess && retryCount < maxRetries) {
         try {
-          const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/upload`, {
+          const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/video/upload`, {
             method: 'POST',
             body: formData,
             headers: {
@@ -108,10 +108,10 @@ function CreatePostContent() {
               text: errorText.substring(0, 200) 
             });
             
-            // Critical 100MB Limit Detection (Status 413 or specific message)
+            // Check for common size limits (413 Payload Too Large)
             if (response.status === 413 || errorText.toLowerCase().includes("too large") || errorText.includes("104857600")) {
                 setErrorHint(true);
-                throw new Error("Server 100MB ke upar block kar raha hai. Settings check karein.");
+                throw new Error("Server 100MB limit hit. Settings check required.");
             }
             
             throw new Error(`Server rejected part ${chunkIndex + 1}`);
@@ -120,8 +120,8 @@ function CreatePostContent() {
           const result = await response.json();
           
           uploadedBytes += (end - start);
-          const percent = Math.round((uploadedBytes / file.size) * 100);
-          setUploadProgress(percent > 100 ? 100 : percent);
+          const percent = Math.min(Math.round((uploadedBytes / file.size) * 100), 100);
+          setUploadProgress(percent);
 
           if (chunkIndex === totalChunks - 1) {
             finalResult = result;
@@ -130,7 +130,8 @@ function CreatePostContent() {
         } catch (err: any) {
           retryCount++;
           if (retryCount >= maxRetries) throw err;
-          await new Promise(r => setTimeout(r, 2000 * retryCount)); 
+          // Wait longer between retries for large files
+          await new Promise(r => setTimeout(r, 3000 * retryCount)); 
         }
       }
     }
@@ -166,7 +167,7 @@ function CreatePostContent() {
         }
 
         if (!finalData || !finalData.secure_url) {
-            throw new Error("Server se response nahi mila.");
+            throw new Error("Server response missing secure URL.");
         }
 
         setStatusMessage("Saving to Hot Video Cloud...");
@@ -190,10 +191,10 @@ function CreatePostContent() {
             viewCount: 0
         });
 
-        toast({ title: "Mubarak Ho! 🎬", description: "Badi video upload ho gayi bhai!" });
+        toast({ title: "Mubarak Ho! 🎬", description: "Badi video upload हो गई भाई!" });
         router.push('/');
     } catch (err: any) {
-        console.error("Upload Error:", err);
+        console.error("Final Upload Error:", err);
         toast({ 
             variant: 'destructive', 
             title: 'Upload Failed ❌', 
