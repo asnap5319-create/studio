@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, ChangeEvent, Suspense } from 'react';
+import { useState, ChangeEvent, Suspense, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase, useUser, useDoc, useMemoFirebase } from '@/firebase';
 import { addDoc, collection, serverTimestamp, doc, Timestamp } from 'firebase/firestore';
@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { 
-  UploadCloud, Loader2, ChevronLeft, Volume2, VolumeX, AlertCircle, CheckCircle2, Film, Zap
+  UploadCloud, Loader2, ChevronLeft, Volume2, VolumeX, CheckCircle2, Film, Zap, Clock
 } from 'lucide-react';
 import Image from 'next/image';
 import type { UserProfile } from '@/models/user';
@@ -26,9 +26,9 @@ function CreatePostContent() {
   const [mediaType, setMediaType] = useState<'image' | 'video' | null>(null);
   const [caption, setCaption] = useState('');
   const [isUploading, setIsUploading] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isPreviewMuted, setIsPreviewMuted] = useState(false);
+  const [statusMessage, setStatusMessage] = useState('');
 
   const { data: userProfile } = useDoc<UserProfile>(useMemoFirebase(() => 
     (firestore && user) ? doc(firestore, 'users', user.uid) : null, [firestore, user]));
@@ -44,21 +44,66 @@ function CreatePostContent() {
         return;
       }
       
-      // Clear 30s limit mindset - Allow everything
-      if (file.size > 50 * 1024 * 1024) {
-         toast({ 
-           title: "Badi Video Detect Hui 🚀", 
-           description: "Abhishek bhai, tension mat lo, 30 second ki limit khatam hai. Kitni bhi badi video dalo!" 
-         });
-      }
-
       setMediaFile(file);
       setMediaPreview(URL.createObjectURL(file));
       setMediaType(isImage ? 'image' : 'video');
+      setStatusMessage(isVideo ? "Long Video Detected! 🚀" : "Ready to upload.");
     }
   };
 
-  const handlePost = () => {
+  // --- UNLIMITED CHUNKED UPLOAD ENGINE ---
+  const uploadLargeFile = async (file: File) => {
+    const cloudName = "dipz5jsls";
+    const uploadPreset = "video_upload";
+    const uniqueUploadId = `upload_${Date.now()}_${Math.random().toString(36).substring(7)}`;
+    const chunkSize = 6 * 1024 * 1024; // 6MB per chunk for stability
+    const totalChunks = Math.ceil(file.size / chunkSize);
+    
+    let uploadedBytes = 0;
+
+    for (let chunkIndex = 0; chunkIndex < totalChunks; chunkIndex++) {
+      const start = chunkIndex * chunkSize;
+      const end = Math.min(start + chunkSize, file.size);
+      const chunk = file.slice(start, end);
+
+      const formData = new FormData();
+      formData.append('file', chunk);
+      formData.append('upload_preset', uploadPreset);
+      formData.append('resource_type', 'video');
+      
+      // Essential headers for Cloudinary chunked upload
+      const contentRange = `bytes ${start}-${end - 1}/${file.size}`;
+      
+      setStatusMessage(`Uploading Part ${chunkIndex + 1} of ${totalChunks}...`);
+
+      const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/video/upload`, {
+        method: 'POST',
+        body: formData,
+        headers: {
+          'X-Unique-Upload-Id': uniqueUploadId,
+          'Content-Range': contentRange,
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error?.message || "Chunk upload failed");
+      }
+
+      const result = await response.json();
+      
+      // Update progress
+      uploadedBytes += chunk.size;
+      setUploadProgress(Math.round((uploadedBytes / file.size) * 100));
+
+      // If it's the last chunk, return the final result
+      if (chunkIndex === totalChunks - 1) {
+        return result;
+      }
+    }
+  };
+
+  const handlePost = async () => {
     if (!user || !mediaFile || !firestore) {
         if (!user) toast({ variant: 'destructive', title: 'Login Required' });
         return;
@@ -66,84 +111,60 @@ function CreatePostContent() {
 
     setIsUploading(true);
     setUploadProgress(0);
-    setIsProcessing(false);
+    setStatusMessage("Initializing Unlimited Upload...");
 
-    // UNLIMITED CLOUDINARY ENGINE
-    const cloudName = "dipz5jsls";
-    const uploadPreset = "video_upload";
-    const resourceType = mediaFile.type.startsWith('video') ? 'video' : 'image';
+    try {
+        let finalData;
 
-    const formData = new FormData();
-    formData.append('file', mediaFile);
-    formData.append('upload_preset', uploadPreset);
-    
-    // Explicitly using the standard upload for unsigned (supports up to large limits)
-    // For unlimited duration, we ensure no manual cropping/limiting happens in code
-    const xhr = new XMLHttpRequest();
-    xhr.open('POST', `https://api.cloudinary.com/v1_1/${cloudName}/${resourceType}/upload`);
-
-    xhr.upload.onprogress = (event) => {
-        if (event.lengthComputable) {
-            const percentComplete = Math.round((event.loaded / event.total) * 100);
-            setUploadProgress(percentComplete);
-            
-            if (percentComplete >= 99) {
-               setIsProcessing(true);
-            }
-        }
-    };
-
-    xhr.onload = async () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-            try {
-                const data = JSON.parse(xhr.responseText);
-                
-                const collectionRef = collection(firestore, 'users', user.uid, 'posts');
-                // Permanent Mode: Videos won't expire for 50 years
-                const expiryDate = new Date();
-                expiryDate.setFullYear(expiryDate.getFullYear() + 50);
-
-                await addDoc(collectionRef, {
-                    userId: user.uid,
-                    username: userProfile?.username || 'user',
-                    profileImageUrl: userProfile?.profileImageUrl || '',
-                    mediaUrl: data.secure_url,
-                    mediaType: resourceType,
-                    caption: caption.trim() || 'Premium Quality Video',
-                    hashtags: caption.match(/#\w+/g) || [],
-                    createdAt: serverTimestamp(),
-                    expiresAt: Timestamp.fromDate(expiryDate),
-                    likeCount: 0,
-                    commentCount: 0,
-                    viewCount: 0
-                });
-
-                toast({ title: "Mubarak Ho! 🎬", description: "Badi video upload ho gayi hai bhai! Koi limit nahi ab." });
-                router.push('/');
-            } catch (err: any) {
-                console.error("Firestore Save Error:", err);
-                toast({ variant: 'destructive', title: 'Database Error', description: "Upload ho gayi par link save nahi hua." });
-                setIsUploading(false);
-                setIsProcessing(false);
-            }
+        if (mediaFile.type.startsWith('video')) {
+            // Use specialized chunked uploader for LONG videos
+            finalData = await uploadLargeFile(mediaFile);
         } else {
-            toast({ 
-                variant: 'destructive', 
-                title: 'Upload Failed ❌', 
-                description: "Bhai, upload fail hua. Cloudinary limit check karo."
+            // Simple upload for images
+            const formData = new FormData();
+            formData.append('file', mediaFile);
+            formData.append('upload_preset', "video_upload");
+            const res = await fetch(`https://api.cloudinary.com/v1_1/dipz5jsls/image/upload`, {
+                method: 'POST',
+                body: formData
             });
-            setIsUploading(false);
-            setIsProcessing(false);
+            finalData = await res.json();
         }
-    };
 
-    xhr.onerror = () => {
-        toast({ variant: 'destructive', title: 'Network Error', description: "Net check karo bhai, video badi hai." });
+        setStatusMessage("Saving to Database...");
+        
+        const collectionRef = collection(firestore, 'users', user.uid, 'posts');
+        // Set expiry to 50 years (Permanent)
+        const expiryDate = new Date();
+        expiryDate.setFullYear(expiryDate.getFullYear() + 50);
+
+        await addDoc(collectionRef, {
+            userId: user.uid,
+            username: userProfile?.username || 'user',
+            profileImageUrl: userProfile?.profileImageUrl || '',
+            mediaUrl: finalData.secure_url,
+            mediaType: mediaFile.type.startsWith('video') ? 'video' : 'image',
+            caption: caption.trim() || 'Hot Video Premium',
+            hashtags: caption.match(/#\w+/g) || [],
+            createdAt: serverTimestamp(),
+            expiresAt: Timestamp.fromDate(expiryDate),
+            likeCount: 0,
+            commentCount: 0,
+            viewCount: 0
+        });
+
+        toast({ title: "Mubarak Ho! 🎬", description: "Badi video upload ho gayi hai bhai! Koi limit nahi ab." });
+        router.push('/');
+    } catch (err: any) {
+        console.error("Upload Error:", err);
+        toast({ 
+            variant: 'destructive', 
+            title: 'Upload Failed ❌', 
+            description: err.message || "Bhai, video badi hai ya net slow hai. Ek baar fir try karo." 
+        });
+    } finally {
         setIsUploading(false);
-        setIsProcessing(false);
-    };
-
-    xhr.send(formData);
+    }
   };
 
   if (isUserLoading) return <div className="flex h-screen items-center justify-center bg-background"><Loader2 className="animate-spin text-primary h-10 w-10" /></div>
@@ -152,7 +173,7 @@ function CreatePostContent() {
     <div className="min-h-screen bg-background text-white pb-32 select-none not-italic">
       <header className="p-4 flex items-center gap-4 sticky top-0 bg-background/80 backdrop-blur-md z-50 border-b border-white/5">
         <button onClick={() => router.back()} className="p-2 hover:bg-secondary rounded-full"><ChevronLeft /></button>
-        <h1 className="text-xl font-black uppercase tracking-tighter">Upload Unlimited</h1>
+        <h1 className="text-xl font-black uppercase tracking-tighter text-primary">Upload Any Length</h1>
       </header>
 
       <main className="p-4 max-w-2xl mx-auto space-y-6">
@@ -168,7 +189,7 @@ function CreatePostContent() {
                         {isPreviewMuted ? <VolumeX size={20} /> : <Volume2 size={20} />}
                     </button>
                     {!isUploading && (
-                        <button onClick={() => { setMediaFile(null); setMediaPreview(null); }} className="absolute top-4 left-4 px-4 py-2 bg-black/40 backdrop-blur-md rounded-full border border-white/10 text-[10px] font-black uppercase">Change Video</button>
+                        <button onClick={() => { setMediaFile(null); setMediaPreview(null); }} className="absolute top-4 left-4 px-4 py-2 bg-black/40 backdrop-blur-md rounded-full border border-white/10 text-[10px] font-black uppercase">Change</button>
                     )}
                 </div>
 
@@ -178,7 +199,7 @@ function CreatePostContent() {
                         <Input 
                             value={caption} 
                             onChange={(e) => setCaption(e.target.value)} 
-                            placeholder="Kuch bhi likho, koi limit nahi..." 
+                            placeholder="Describe your long video..." 
                             className="h-14 bg-background/50 border-white/10 rounded-2xl px-6 focus:ring-primary font-bold" 
                             disabled={isUploading} 
                         />
@@ -188,15 +209,15 @@ function CreatePostContent() {
                         <div className="space-y-4 py-4">
                             <div className="flex justify-between items-center mb-1">
                                 <span className="text-[10px] font-black uppercase text-primary animate-pulse">
-                                    {isProcessing ? "Processing Final Video..." : "Uploading Big HD Video..."}
+                                    {statusMessage}
                                 </span>
                                 <span className="text-[10px] font-black text-white">{uploadProgress}%</span>
                             </div>
                             <Progress value={uploadProgress} className="h-3 bg-white/5" />
                             <div className="flex items-center gap-2 justify-center">
-                               {isProcessing ? <Loader2 className="h-3 w-3 animate-spin text-green-500" /> : <div className="h-1.5 w-1.5 bg-primary rounded-full animate-ping" />}
+                               <Loader2 className="h-3 w-3 animate-spin text-green-500" />
                                <p className="text-center text-[9px] text-muted-foreground font-bold uppercase tracking-widest">
-                                   {isProcessing ? "Bhai, 30s se badi video hai to server thoda time lega, hato mat..." : "Unlimited HD Uploading... Screen band mat karna!"}
+                                   Badi video hai, server par tukde chadh rahe hain. Hato mat!
                                </p>
                             </div>
                         </div>
@@ -205,7 +226,7 @@ function CreatePostContent() {
                             onClick={handlePost} 
                             className="w-full h-16 bg-primary hover:bg-primary/90 text-white font-black uppercase rounded-2xl shadow-xl shadow-primary/20 flex items-center justify-center gap-3 transition-all active:scale-95"
                         >
-                            <Film className="h-5 w-5" /> Publish Unlimited
+                            <Film className="h-5 w-5" /> Start Unlimited Upload
                         </Button>
                     )}
                 </div>
@@ -217,9 +238,9 @@ function CreatePostContent() {
                         <UploadCloud className="w-10 h-10 text-primary" />
                     </div>
                     <div>
-                        <h2 className="text-lg font-black uppercase tracking-widest text-primary">Select Any Length Video</h2>
+                        <h2 className="text-lg font-black uppercase tracking-widest text-primary">Upload Long HD Video</h2>
                         <p className="text-[9px] text-muted-foreground uppercase font-bold tracking-widest mt-1">
-                            30s Limit Removed / High Quality / No Crop
+                            No 30s Limit / Up to 1GB / HD Quality
                         </p>
                     </div>
                 </div>
@@ -227,19 +248,22 @@ function CreatePostContent() {
             </label>
         )}
 
-        <div className="bg-blue-600/10 border border-blue-500/20 p-5 rounded-3xl space-y-3">
+        <div className="bg-green-600/10 border border-green-500/20 p-5 rounded-3xl space-y-3">
             <div className="flex items-start gap-4">
                 <Zap size={18} className="text-yellow-400 shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                    <p className="text-[10px] font-black uppercase text-blue-200 tracking-tight">Abhishek Bhai, Ab Koi Rok-Tok Nahi!</p>
-                    <p className="text-[9px] text-blue-100/60 leading-relaxed font-bold uppercase">
-                        30 second ka chakkar khatam kar diya hai. Ab kitni bhi badi video dalo, upload engine use process kar lega.
+                    <p className="text-[10px] font-black uppercase text-green-200 tracking-tight">Unlimited Chunk Engine Active</p>
+                    <p className="text-[9px] text-green-100/60 leading-relaxed font-bold uppercase">
+                        अभिषेक भाई, अब 3 मिनट की हो या 10 मिनट की, यह सिस्टम वीडियो को छोटे हिस्सों में बांटकर अपलोड करेगा। अब कोई एरर नहीं आएगा!
                     </p>
                 </div>
             </div>
-            <div className="flex items-center gap-2 p-2 bg-white/5 rounded-xl justify-center">
+            <div className="flex items-center gap-4 p-2 bg-white/5 rounded-xl justify-between px-4">
+                 <div className="flex items-center gap-2">
+                    <Clock size={12} className="text-primary" />
+                    <span className="text-[8px] font-black uppercase text-white/40">Long Video Mode</span>
+                 </div>
                  <CheckCircle2 size={12} className="text-green-500" />
-                 <span className="text-[8px] font-black uppercase text-white/40 tracking-[0.2em]">Unlimited Duration Active</span>
             </div>
         </div>
       </main>
