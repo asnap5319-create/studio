@@ -11,6 +11,10 @@ import { useToast } from '@/hooks/use-toast';
 import { BottomNav } from '@/components/bottom-nav';
 import { cn } from '@/lib/utils';
 
+/**
+ * v1.0 Mega-Simple Upload System
+ * अभिषेक भाई, ये वही पुराने वाला मज़बूत सिस्टम है।
+ */
 export default function CreatePostPage() {
   const [caption, setCaption] = useState('');
   const [file, setFile] = useState<File | null>(null);
@@ -38,7 +42,6 @@ export default function CreatePostPage() {
       formData.append('upload_preset', uploadPreset);
       formData.append('file', file);
 
-      // अभिषेक भाई, ये v1.0 वाला सबसे मज़बूत तरीका है
       const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/auto/upload`, {
         method: 'POST',
         body: formData,
@@ -48,10 +51,8 @@ export default function CreatePostPage() {
 
       if (!response.ok) {
         console.error("Cloudinary Error:", result);
-        // अगर 'action is disabled' आए तो मतलब डैशबोर्ड में सेटिंग बदलनी होगी
         if (result.error?.message?.includes("action is disabled")) {
            setShowConfigError(true);
-           throw new Error("Unsigned uploads disabled in dashboard");
         }
         throw new Error(result.error?.message || "Upload failed");
       }
@@ -99,21 +100,22 @@ export default function CreatePostPage() {
       </header>
 
       <main className="p-6 space-y-8 max-w-lg mx-auto animate-in fade-in duration-500">
-        {/* अभिषेक भाई, अगर एरर आए तो ये गाइड दिखेगी */}
+        {/* अभिषेक भाई, अगर 'Action Disabled' एरर आए तो ये गाइड दिखेगी */}
         {showConfigError && (
             <div className="bg-red-500/10 border border-red-500/20 p-6 rounded-[2rem] space-y-4 animate-in zoom-in duration-300">
                 <div className="flex items-center gap-3 text-red-500">
                     <AlertCircle size={24} />
-                    <h4 className="font-black uppercase text-sm">Action Disabled Fix!</h4>
+                    <h4 className="font-black uppercase text-sm">Setting Fix Needed!</h4>
                 </div>
                 <div className="space-y-3 text-[11px] text-red-200 font-bold uppercase leading-relaxed">
                     <p>अभिषेक भाई, क्लाउडिनरी में ये सेटिंग चालू करो:</p>
                     <ol className="list-decimal ml-4 space-y-1">
                         <li>Cloudinary.com पर लॉगिन करो</li>
-                        <li>Settings (⚙️) -> Upload पर जाओ</li>
-                        <li>"Enable unsigned uploading" को ढूंढो और ON करो</li>
+                        <li>Settings (⚙️) &rarr; Upload पर जाओ</li>
+                        <li>&quot;Enable unsigned uploading&quot; को ढूंढो और ON करो</li>
                         <li>नीचे Save दबाओ</li>
                     </ol>
+                    <p className="mt-2 text-[8px] opacity-70">Cloud Name: {cloudName}</p>
                 </div>
             </div>
         )}
@@ -173,7 +175,7 @@ export default function CreatePostPage() {
         <div className="bg-blue-600/10 border border-blue-500/20 p-6 rounded-3xl flex items-start gap-3">
             <CheckCircle2 size={18} className="text-blue-400 shrink-0" />
             <p className="text-[11px] text-blue-100 leading-relaxed font-bold uppercase">
-                "अभिषेक भाई, ये v1.0 मोड है—सबसे पक्का और पुराना! अगर दिक्कत आए तो ऊपर वाला लाल बॉक्स पढ़ना।"
+                &quot;अभिषेक भाई, ये v1.0 मोड है—सबसे पक्का और सादा! अगर एरर आए तो ऊपर लाल बॉक्स पढ़ना।&quot;
             </p>
         </div>
       </main>
