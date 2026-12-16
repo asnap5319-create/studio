@@ -47,11 +47,12 @@ export default function RootLayout({
   return (
     <html lang="en" className="dark">
       <head>
-        <title>Hot Video | Premium Visual Sharing</title>
-        <meta name="description" content="Hot Video - Premium short video sharing. Watch, share, and chat." />
+        <title>Hot Video | Premium short video sharing</title>
+        <meta name="description" content="Official platform for short video creators. Watch, share, and earn." />
         <meta name="theme-color" content="#000000" />
         <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+        <meta name="google-site-verification" content="google-search-console-key-here" />
         <script data-cfasync="false" src="https://bauval.org/14/5d91002dba0b08649da8b83d1867382e"></script>
       </head>
       <body className={cn("min-h-screen bg-black font-sans antialiased overflow-x-hidden text-foreground not-italic")}>

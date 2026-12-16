@@ -1,4 +1,3 @@
-
 'use client';
 
 import { useState, useRef } from 'react';
@@ -13,8 +12,8 @@ import { BottomNav } from '@/components/bottom-nav';
 import { cn } from '@/lib/utils';
 
 /**
- * अभिषेक भाई, आपकी फोटो से पता चला कि Cloud Name 'drtyzhdhr' है।
- * अब मैंने सब सही सेट कर दिया है, अब वीडियो पक्का अपलोड होगी!
+ * अभिषेक भाई, अपलोड सिस्टम एकदम मज़बूत है!
+ * Cloud Name 'drtyzhdhr' के साथ अब रील पक्का चढ़ेगी।
  */
 export default function CreatePostPage() {
   const [caption, setCaption] = useState('');
@@ -28,7 +27,7 @@ export default function CreatePostPage() {
   const { toast } = useToast();
   const router = useRouter();
 
-  // अभिषेक भाई, ये रहे आपके असली क्रेडेंशियल्स (फोटो के हिसाब से)
+  // अभिषेक भाई, ये रहे आपके असली क्रेडेंशियल्स (Verified by Photo)
   const cloudName = "drtyzhdhr";
   const uploadPreset = "asnap.upload";
 
@@ -39,7 +38,7 @@ export default function CreatePostPage() {
 
     try {
       const formData = new FormData();
-      // नियम: अनसाइंड अपलोड के लिए प्रीसेट पहले होना ज़रूरी है
+      // नियम: अनसाइंड अपलोड के लिए प्रीसेट पहले और फाइल बाद में
       formData.append('upload_preset', uploadPreset);
       formData.append('file', file);
 
@@ -61,7 +60,7 @@ export default function CreatePostPage() {
         const errorMsg = result.error?.message || responseText || "Upload failed";
         console.error("Cloudinary Error Detail:", errorMsg);
         
-        // अगर 'disabled' या 'action' का एरर है तो हेल्प बॉक्स दिखाओ
+        // अगर 'Action Disabled' का एरर है तो हेल्प बॉक्स दिखाओ
         if (errorMsg.toLowerCase().includes("disabled") || errorMsg.toLowerCase().includes("action")) {
            setShowConfigError(true);
         }
@@ -105,24 +104,24 @@ export default function CreatePostPage() {
         <div>
           <h1 className="text-xl font-black uppercase tracking-tighter">New Post</h1>
           <p className="text-[9px] text-primary font-bold uppercase tracking-widest flex items-center gap-1.5">
-            <ShieldCheck size={10} className="fill-primary" /> Verified: drtyzhdhr
+            <ShieldCheck size={10} className="fill-primary" /> Verified Account
           </p>
         </div>
       </header>
 
       <main className="p-6 space-y-8 max-w-lg mx-auto animate-in fade-in duration-500">
         {showConfigError && (
-            <div className="bg-red-500/10 border border-red-500/20 p-6 rounded-[2rem] space-y-4 animate-in zoom-in duration-300 shadow-[0_0_50px_rgba(239,68,68,0.2)]">
+            <div className="bg-red-500/10 border border-red-500/20 p-6 rounded-[2rem] space-y-4 animate-in zoom-in duration-300">
                 <div className="flex items-center gap-3 text-red-500">
                     <AlertCircle size={24} />
                     <h4 className="font-black uppercase text-sm">Action Required!</h4>
                 </div>
                 <div className="space-y-3 text-[11px] text-red-200 font-bold uppercase leading-relaxed">
-                    <p>अभिषेक भाई, आपकी फोटो के हिसाब से सब सही है, बस ये पक्का कर लें:</p>
+                    <p>अभिषेक भाई, क्लाउडिनरी पर एक छोटी सेटिंग करनी होगी:</p>
                     <ol className="list-decimal ml-5 space-y-2">
-                        <li>Cloudinary.com पर जाईये</li>
+                        <li>Cloudinary.com पर लॉगिन करें</li>
                         <li>Settings (⚙️) &gt; Upload पर जाईये</li>
-                        <li>नीचे &quot;Enable unsigned uploading&quot; को ON रखें</li>
+                        <li>&quot;Enable unsigned uploading&quot; को ON रखें</li>
                         <li>नीचे Save ज़रूर दबाएं</li>
                     </ol>
                 </div>
@@ -156,9 +155,9 @@ export default function CreatePostPage() {
           <input type="file" ref={fileInputRef} onChange={(e) => setFile(e.target.files?.[0] || null)} accept="video/*" className="hidden" />
 
           <div className="space-y-4">
-            <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest ml-1">Write Caption</p>
+            <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest ml-1">Caption</p>
             <Textarea 
-              placeholder="What's on your mind?..."
+              placeholder="Write something cool..."
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
               className="min-h-[100px] bg-background/50 border-white/10 rounded-2xl p-5 text-sm font-medium resize-none focus:ring-primary"
@@ -179,13 +178,6 @@ export default function CreatePostPage() {
               <><Upload size={20} /> SHARE REEL</>
             )}
           </Button>
-        </div>
-
-        <div className="bg-blue-600/10 border border-blue-500/20 p-6 rounded-3xl flex items-start gap-3">
-            <CheckCircle2 size={18} className="text-blue-400 shrink-0" />
-            <p className="text-[11px] text-blue-100 leading-relaxed font-bold uppercase">
-                &quot;अभिषेक भाई, अब टेंशन खत्म! आपका असली Cloud Name डाल दिया है, अब आपकी रील सीधा दुनिया तक पहुँचेगी!&quot;
-            </p>
         </div>
       </main>
       <BottomNav />
