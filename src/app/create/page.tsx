@@ -14,14 +14,13 @@ import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
 
 /**
- * Cloudinary Configuration v17.0
- * Cloud Name: asnap
- * Preset: asnap.upload
- * API Key: 6fFmTngupEviwJvxhbonPG-o7LY
+ * Cloudinary Configuration v18.0
+ * Cloud Name: asnap (Check this in your dashboard top right)
+ * Preset: asnap.upload (Unsigned)
+ * Note: API Key removed for Unsigned upload to fix "Unknown API key" error.
  */
 const CLOUD_NAME = "asnap"; 
 const UPLOAD_PRESET = "asnap.upload";
-const API_KEY = "6fFmTngupEviwJvxhbonPG-o7LY";
 
 export default function CreatePostPage() {
   const [caption, setCaption] = useState('');
@@ -58,7 +57,6 @@ export default function CreatePostPage() {
   const uploadSimple = async (fileToUpload: File) => {
     const formData = new FormData();
     formData.append('upload_preset', UPLOAD_PRESET);
-    formData.append('api_key', API_KEY); // Satisfy 'Unknown API key' check
     formData.append('file', fileToUpload); // Always last
     
     setUploadStatus("Uploading...");
@@ -78,13 +76,13 @@ export default function CreatePostPage() {
   };
 
   /**
-   * Mega-Engine Chunked Upload v17.0
-   * Uses provided API Key to authorize large uploads.
+   * Mega-Engine Chunked Upload v18.0
+   * Fixed "Unknown API key" by strictly following Unsigned protocol.
    */
   const uploadLargeFile = async (fileToUpload: File) => {
     const chunkSize = 10 * 1024 * 1024; // 10MB Chunks
     const totalChunks = Math.ceil(fileToUpload.size / chunkSize);
-    const uniqueUploadId = 'asnap_' + Date.now() + Math.random().toString(36).substring(7);
+    const uniqueUploadId = 'asnap_' + Date.now();
 
     let resultData = null;
 
@@ -94,9 +92,9 @@ export default function CreatePostPage() {
       const chunk = fileToUpload.slice(start, end);
 
       const formData = new FormData();
+      // CRITICAL: upload_preset must come BEFORE file for unsigned uploads
       formData.append('upload_preset', UPLOAD_PRESET);
-      formData.append('api_key', API_KEY); // Critical: Identify account for chunking
-      formData.append('file', chunk); // Chunk must be the last field
+      formData.append('file', chunk); 
       
       const contentRange = `bytes ${start}-${end - 1}/${fileToUpload.size}`;
       
@@ -115,7 +113,7 @@ export default function CreatePostPage() {
         const errorText = await response.text();
         console.error("Cloudinary Chunk Error Detail:", errorText);
 
-        // Auto-retry with simple upload if chunking fails for small-ish large files
+        // Failover if specific errors occur (like misconfigured chunking)
         if (errorText.includes("key") || errorText.includes("API") || response.status === 400) {
           setUploadStatus("Trying alternative route...");
           return await uploadSimple(fileToUpload);
@@ -177,11 +175,11 @@ export default function CreatePostPage() {
       const msg = error.message || "";
       
       if (msg.includes("key") || msg.includes("API")) {
-        setErrorHint("Cloudinary API Key '6fFmTngupEviwJvxhbonPG-o7LY' verify karein. Unsigned preset me bhi ye zaroori ho sakta hai.");
+        setErrorHint("अभिषेक भाई, Cloudinary Dashboard में 'Cloud Name' चेक करो। क्या वह वाकई 'asnap' है? (Top Right में देखें)");
       } else if (msg.includes("preset")) {
-        setErrorHint("Upload Preset 'asnap.upload' dashboard mein check karein अभिषेक भाई।");
+        setErrorHint("Upload Preset 'asnap.upload' को Dashboard -> Settings -> Upload में 'Unsigned' करें अभिषेक भाई।");
       } else {
-        setErrorHint("Network issue ya Cloudinary settings check karein अभिषेक भाई।");
+        setErrorHint("Network issue या Cloudinary settings check karein अभिषेक भाई।");
       }
 
       toast({ 
@@ -270,7 +268,7 @@ export default function CreatePostPage() {
         <div className="bg-blue-600/10 border border-blue-500/20 p-6 rounded-[2rem] flex items-start gap-4">
             <div className="p-2 bg-blue-500/20 rounded-xl text-blue-400 shrink-0"><CheckCircle2 size={18} /></div>
             <p className="text-[10px] text-blue-100/60 leading-relaxed font-bold uppercase tracking-tight">
-                "अभिषेक भाई, आपकी वीडियो अब छोटे-छोटे हिस्सों (Chunks) में सुरक्षित तरीके से अपलोड होगी!"
+                "अभिषेक भाई, आपकी वीडियो अब सुरक्षित 'Unsigned' मोड में अपलोड होगी, जिसमें किसी चाबी की ज़रूरत नहीं है!"
             </p>
         </div>
 
