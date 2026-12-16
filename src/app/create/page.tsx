@@ -260,7 +260,7 @@ function CreatePostContent() {
                          </div>
                          <p className="text-[10px] text-red-200/70 font-bold uppercase leading-relaxed">
                             अभिषेक भाई, Cloudinary सर्वर 100MB के ऊपर की फाइल को रोक रहा है। इसे ठीक करने के लिए: <br/>
-                            1. Cloudinary Settings > Upload में जाएँ। <br/>
+                            1. Cloudinary Settings &gt; Upload में जाएँ। <br/>
                             2. 'video_upload' Preset एडिट करें। <br/>
                             3. 'Unsigned chunked uploads' को ON कर दें और 100MB से ज़्यादा साइज़ सेट करें।
                          </p>
