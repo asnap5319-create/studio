@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
@@ -132,13 +133,8 @@ function HomeContent() {
             <div className="space-y-4">
                 <h3 className="text-xl font-black uppercase text-white/40 tracking-tight">Feed is Empty</h3>
                 <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest max-w-[200px] mx-auto leading-relaxed">
-                    अभिषेक भाई, पहली Landscape वीडियो डालो और धमाका करो! 🎬
+                    अभी कोई वीडियो नहीं है। बाद में चेक करें! 🎬
                 </p>
-                <Link href="/create">
-                  <button className="bg-primary text-white px-8 h-12 rounded-2xl font-black uppercase text-xs shadow-lg active:scale-95 transition-all">
-                    Upload Video
-                  </button>
-                </Link>
             </div>
           </div>
         )}

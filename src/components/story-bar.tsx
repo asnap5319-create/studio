@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useCollection, useFirebase, useMemoFirebase, useUser } from '@/firebase';
@@ -308,11 +309,6 @@ function StoryItem({
                         <AvatarFallback className="font-bold">{profile.username?.[0]?.toUpperCase()}</AvatarFallback>
                     </Avatar>
                 </div>
-                {isMe && (
-                    <div className="absolute bottom-0 right-0 h-5 w-5 bg-blue-500 rounded-full border-2 border-background flex items-center justify-center text-white">
-                        <Plus size={12} strokeWidth={4} />
-                    </div>
-                )}
             </div>
             <div className="flex items-center gap-1 max-w-[75px]">
                 <p className="text-[10px] font-bold truncate text-foreground/90">
@@ -361,15 +357,6 @@ export function StoryBar() {
     return (
         <div className="w-full bg-background border-b border-border/50 py-4 overflow-hidden">
             <div className="flex items-center gap-4 px-4 overflow-x-auto scrollbar-hide">
-                {user && !uniqueUserPosts.find(p => p.userId === user.uid) && (
-                    <Link href="/create" className="flex flex-col items-center gap-1.5 shrink-0">
-                        <div className="relative h-[68px] w-[68px] rounded-full border-2 border-dashed border-muted-foreground/30 flex items-center justify-center bg-secondary/30">
-                            <Plus className="text-muted-foreground" />
-                        </div>
-                        <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-tighter">Add Reel</p>
-                    </Link>
-                )}
-
                 {uniqueUserPosts.map((post, idx) => (
                     <StoryItem 
                         key={post.id} 

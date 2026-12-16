@@ -1,7 +1,7 @@
 
 "use client";
 
-import { Home, CircleUser, PlusCircle } from "lucide-react";
+import { Home, CircleUser } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -12,7 +12,6 @@ import type { UserProfile } from "@/models/user";
 
 const navItems = [
   { href: "/", label: "Home", icon: Home },
-  { href: "/create", label: "Create", icon: PlusCircle },
   { href: "/profile", label: "Profile", icon: CircleUser },
 ];
 
@@ -30,11 +29,10 @@ export function BottomNav() {
 
   return (
     <nav className="fixed bottom-0 left-0 z-50 w-full border-t border-white/5 bg-background/95 backdrop-blur-xl shadow-[0_-5px_20px_rgba(0,0,0,0.5)]">
-      <div className="grid h-16 grid-cols-3 max-w-lg mx-auto">
+      <div className="grid h-16 grid-cols-2 max-w-lg mx-auto">
         {navItems.map((item) => {
           const isActive = item.href === "/" ? pathname === "/" : pathname === item.href;
           const isProfile = item.href === "/profile";
-          const isCreate = item.href === "/create";
 
           return (
             <Link
@@ -57,8 +55,7 @@ export function BottomNav() {
               ) : (
                 <item.icon
                   className={cn(
-                    "transition-all duration-300",
-                    isCreate ? "w-8 h-8 text-primary" : "w-5 h-5",
+                    "transition-all duration-300 w-5 h-5",
                     isActive ? "text-primary scale-110 drop-shadow-[0_0_10px_rgba(255,51,102,0.4)]" : "text-white/40 group-hover:text-white"
                   )}
                 />
