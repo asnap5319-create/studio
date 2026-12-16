@@ -1,7 +1,6 @@
-
 "use client";
 
-import { Home, Search, PlusSquare, Clapperboard, CircleUser } from "lucide-react";
+import { Home, PlusSquare, CircleUser } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -11,13 +10,14 @@ import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
 import type { UserProfile } from "@/models/user";
 
 /**
- * अभिषेक भाई का असली Instagram स्टाइल 5-ऑप्शन नेविगेशन
+ * अभिषेक भाई, अब नीचे सिर्फ वही 3 ऑप्शन हैं जो आपने माँगे थे:
+ * 1. Home
+ * 2. Video Upload (Create)
+ * 3. Profile
  */
 const navItems = [
   { href: "/", label: "Home", icon: Home },
-  { href: "/discover", label: "Search", icon: Search },
   { href: "/create", label: "Create", icon: PlusSquare },
-  { href: "/reels", label: "Reels", icon: Clapperboard },
   { href: "/profile", label: "Profile", icon: CircleUser },
 ];
 
@@ -35,7 +35,7 @@ export function BottomNav() {
 
   return (
     <nav className="fixed bottom-0 left-0 z-50 w-full border-t border-white/5 bg-background/95 backdrop-blur-xl shadow-[0_-5px_20px_rgba(0,0,0,0.5)]">
-      <div className="grid h-16 grid-cols-5 max-w-lg mx-auto">
+      <div className="grid h-16 grid-cols-3 max-w-lg mx-auto">
         {navItems.map((item) => {
           const isActive = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
           const isProfile = item.href === "/profile";
@@ -68,7 +68,7 @@ export function BottomNav() {
                   />
                 )}
                 
-                {/* Active Indicator Dot (Instagram Style) */}
+                {/* Active Indicator Dot */}
                 {isActive && (
                   <div className="absolute -bottom-1.5 w-1 h-1 bg-primary rounded-full animate-in zoom-in duration-300" />
                 )}
