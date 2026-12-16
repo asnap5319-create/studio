@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState, useRef } from 'react';
@@ -12,8 +13,8 @@ import { BottomNav } from '@/components/bottom-nav';
 import { cn } from '@/lib/utils';
 
 /**
- * अभिषेक भाई, मैंने वापस वही सादा और मज़बूत v1.0 अपलोड सिस्टम लगा दिया है 
- * जो आपके पुराने वाले 'Insta' ऐप में था।
+ * अभिषेक भाई, यह वही v1.0 स्टेबल इंजन है जो पहले काम करता था।
+ * बस क्लाउडिनरी में 'Unsigned Upload' चालू कर लेना भाई।
  */
 export default function CreatePostPage() {
   const [caption, setCaption] = useState('');
@@ -27,7 +28,7 @@ export default function CreatePostPage() {
   const { toast } = useToast();
   const router = useRouter();
 
-  // अभिषेक भाई, ये आपके अकाउंट की सेटिंग्स हैं
+  // आपके क्लाउडिनरी क्रेडेंशियल्स
   const cloudName = "dipz5jsls";
   const uploadPreset = "asnap.upload";
 
@@ -58,6 +59,9 @@ export default function CreatePostPage() {
 
       if (!response.ok) {
         const errorMsg = result.error?.message || responseText || "Upload failed";
+        console.error("Cloudinary Error Detail:", errorMsg);
+        
+        // अगर 'Action Disabled' का एरर है तो हेल्प बॉक्स दिखाओ
         if (errorMsg.toLowerCase().includes("disabled") || errorMsg.toLowerCase().includes("action")) {
            setShowConfigError(true);
         }
@@ -72,7 +76,7 @@ export default function CreatePostPage() {
         mediaType: 'video',
         caption: caption.trim(),
         createdAt: serverTimestamp(),
-        expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
+        expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000), // 48 Hours Expiry
         likeCount: 0,
         commentCount: 0,
         viewCount: 0,
@@ -101,24 +105,24 @@ export default function CreatePostPage() {
         <div>
           <h1 className="text-xl font-black uppercase tracking-tighter">New Post</h1>
           <p className="text-[9px] text-primary font-bold uppercase tracking-widest flex items-center gap-1.5">
-            <ShieldCheck size={10} className="fill-primary" /> v1.0 Stable Mode
+            <ShieldCheck size={10} className="fill-primary" /> v1.0 Original Stable
           </p>
         </div>
       </header>
 
       <main className="p-6 space-y-8 max-w-lg mx-auto animate-in fade-in duration-500">
         {showConfigError && (
-            <div className="bg-red-500/10 border border-red-500/20 p-6 rounded-[2rem] space-y-4 animate-in zoom-in duration-300">
+            <div className="bg-red-500/10 border border-red-500/20 p-6 rounded-[2rem] space-y-4 animate-in zoom-in duration-300 shadow-[0_0_50px_rgba(239,68,68,0.2)]">
                 <div className="flex items-center gap-3 text-red-500">
                     <AlertCircle size={24} />
-                    <h4 className="font-black uppercase text-sm">Dashboard Fix Needed!</h4>
+                    <h4 className="font-black uppercase text-sm">Magic Fix Required!</h4>
                 </div>
                 <div className="space-y-3 text-[11px] text-red-200 font-bold uppercase leading-relaxed">
-                    <p>अभिषेक भाई, क्लाउडिनरी में ये सेटिंग चालू करो:</p>
-                    <ol className="list-decimal ml-4 space-y-1">
-                        <li>Cloudinary.com पर लॉगिन करो</li>
+                    <p>अभिषेक भाई, क्लाउडिनरी में ये एक बटन दबाते ही सब चलने लगेगा:</p>
+                    <ol className="list-decimal ml-5 space-y-2">
+                        <li>Cloudinary.com पर जाओ</li>
                         <li>Settings (⚙️) &gt; Upload पर जाओ</li>
-                        <li>&quot;Enable unsigned uploading&quot; को ON करो</li>
+                        <li>नीचे &quot;Enable unsigned uploading&quot; को ON करो</li>
                         <li>नीचे Save दबाओ</li>
                     </ol>
                 </div>
@@ -180,7 +184,7 @@ export default function CreatePostPage() {
         <div className="bg-blue-600/10 border border-blue-500/20 p-6 rounded-3xl flex items-start gap-3">
             <CheckCircle2 size={18} className="text-blue-400 shrink-0" />
             <p className="text-[11px] text-blue-100 leading-relaxed font-bold uppercase">
-                &quot;अभिषेक भाई, मैंने आपका पुराना 'Insta' वाला अपलोड सिस्टम वापस लगा दिया है। अब यह एकदम सही काम करेगा!&quot;
+                &quot;अभिषेक भाई, टेंशन मत लो। बस वो क्लाउडिनरी वाली सेटिंग ऑन कर लो, फिर देखो कमाल!&quot;
             </p>
         </div>
       </main>

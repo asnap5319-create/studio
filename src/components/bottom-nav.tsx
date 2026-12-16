@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Home, Search, PlusSquare, Clapperboard, CircleUser } from "lucide-react";
@@ -9,6 +10,9 @@ import { doc } from "firebase/firestore";
 import { Avatar, AvatarImage, AvatarFallback } from "./ui/avatar";
 import type { UserProfile } from "@/models/user";
 
+/**
+ * अभिषेक भाई का असली Instagram स्टाइल 5-ऑप्शन नेविगेशन
+ */
 const navItems = [
   { href: "/", label: "Home", icon: Home },
   { href: "/discover", label: "Search", icon: Search },
