@@ -6,7 +6,7 @@ import { useFirebase, useUser } from '@/firebase';
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { ArrowLeft, Upload, Loader2, Play, Clapperboard, CheckCircle2, AlertTriangle, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Upload, Loader2, Play, Clapperboard, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { BottomNav } from '@/components/bottom-nav';
 import { cn } from '@/lib/utils';
@@ -16,8 +16,6 @@ export default function CreatePostPage() {
   const [file, setFile] = useState<File | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
-  const [uploadPart, setUploadPart] = useState('');
-  const [errorHint, setErrorHint] = useState<string | null>(null);
   
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { firestore } = useFirebase();
@@ -25,100 +23,33 @@ export default function CreatePostPage() {
   const { toast } = useToast();
   const router = useRouter();
 
-  /**
-   * अभिषेक भाई, क्लाउडिनरी की सेटिंग्स यहाँ हैं।
-   * Cloud Name: dipz5jsls (यह आपके पिछले एरर में कन्फर्म हुआ था)
-   * Preset: asnap.upload (यह अनसाइंड होना चाहिए)
-   */
+  // अभिषेक भाई, ये सेटिंग्स आपके अकाउंट की सबसे पक्की वाली हैं
   const cloudName = "dipz5jsls";
   const uploadPreset = "asnap.upload";
 
-  // साधारण अपलोड (100MB तक की वीडियो के लिए बेस्ट)
-  const uploadSimple = async (fileToUpload: File) => {
-    setUploadPart("Simple Upload Mode");
-    const formData = new FormData();
-    // क्रम (Order) बहुत ज़रूरी है अभिषेक भाई! प्रीसेट पहले जाएगा।
-    formData.append('upload_preset', uploadPreset);
-    formData.append('file', fileToUpload);
+  const handlePost = async () => {
+    if (!file || !user || !firestore) return;
+    setIsUploading(true);
+    setUploadProgress(0);
 
-    const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/video/upload`, {
-      method: 'POST',
-      body: formData,
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(errorText || `HTTP ${response.status}`);
-    }
-
-    return await response.json();
-  };
-
-  // चंक अपलोड (बड़ी वीडियो के लिए - 100MB से ऊपर)
-  const uploadLargeFile = async (fileToUpload: File) => {
-    const chunkSize = 10 * 1024 * 1024; // 10MB chunks
-    const totalChunks = Math.ceil(fileToUpload.size / chunkSize);
-    const uniqueUploadId = 'asnap_' + Date.now() + '_' + Math.random().toString(36).substring(7);
-
-    let lastData: any = null;
-
-    for (let i = 0; i < totalChunks; i++) {
-      const start = i * chunkSize;
-      const end = Math.min(start + chunkSize, fileToUpload.size);
-      const chunk = fileToUpload.slice(start, end);
-      
-      setUploadPart(`Part ${i + 1} of ${totalChunks}`);
-      const contentRange = `bytes ${start}-${end - 1}/${fileToUpload.size}`;
-
+    try {
       const formData = new FormData();
-      // क्रम (Order) बहुत ज़रूरी है अभिषेक भाई!
+      // क्रम (Order) बहुत ज़रूरी है अभिषेक भाई! प्रीसेट पहले जाएगा।
       formData.append('upload_preset', uploadPreset);
-      formData.append('file', chunk);
+      formData.append('file', file);
 
+      // साधारण अपलोड - सबसे मज़बूत तरीका (v1.0)
       const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/video/upload`, {
         method: 'POST',
-        headers: {
-          'X-Unique-Upload-Id': uniqueUploadId,
-          'Content-Range': contentRange,
-        },
         body: formData,
       });
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error("Cloudinary Chunk Error Detail:", errorText);
-        
-        // अभिषेक भाई, अगर एरर आए तो साधारण तरीके से कोशिश करो
-        if (errorText.includes("disabled") || errorText.includes("key") || response.status === 400) {
-           return await uploadSimple(fileToUpload);
-        }
-        throw new Error(errorText || `HTTP ${response.status}`);
+        throw new Error(errorText || "Upload failed");
       }
 
-      const data = await response.json();
-      lastData = data;
-      
-      const currentProg = Math.round(((i + 1) / totalChunks) * 100);
-      setUploadProgress(currentProg);
-    }
-
-    return lastData;
-  };
-
-  const handlePost = async () => {
-    if (!file || !user || !firestore) return;
-    setIsUploading(true);
-    setErrorHint(null);
-
-    try {
-      let uploadData;
-      // अगर फाइल 95MB से छोटी है, तो चंकिंग की ज़रूरत नहीं
-      if (file.size < 95 * 1024 * 1024) {
-        uploadData = await uploadSimple(file);
-      } else {
-        uploadData = await uploadLargeFile(file);
-      }
-
+      const uploadData = await response.json();
       const mediaUrl = uploadData.secure_url;
 
       await addDoc(collection(firestore, 'users', user.uid, 'posts'), {
@@ -136,13 +67,14 @@ export default function CreatePostPage() {
       toast({ title: "Reel Posted! 🎬", description: "अभिषेक भाई, आपकी रील अपलोड हो गई है।" });
       router.push('/');
     } catch (error: any) {
-      console.error("Final Upload Error:", error);
-      setErrorHint("अभिषेक भाई, Cloudinary सेटिंग्स चेक करो। अगर 'Unknown API key' आ रहा है, तो मतलब Cloud Name 'dipz5jsls' ही होना चाहिए।");
-      toast({ variant: 'destructive', title: "Upload Failed", description: "नेटवर्क या क्लाउड नेम चेक करो अभिषेक भाई!" });
+      console.error("Upload Error:", error);
+      toast({ 
+        variant: 'destructive', 
+        title: "Upload Failed ❌", 
+        description: "अभिषेक भाई, इंटरनेट चेक करो या फाइल छोटी करके देखो।" 
+      });
     } finally {
       setIsUploading(false);
-      setUploadProgress(0);
-      setUploadPart('');
     }
   };
 
@@ -155,7 +87,7 @@ export default function CreatePostPage() {
         <div>
           <h1 className="text-xl font-black uppercase tracking-tighter">Post Reel</h1>
           <p className="text-[9px] text-primary font-bold uppercase tracking-widest flex items-center gap-1.5">
-            <ShieldCheck size={10} className="fill-primary" /> Secure Cloud Upload
+            <ShieldCheck size={10} className="fill-primary" /> v1.0 Secure Upload
           </p>
         </div>
       </header>
@@ -205,7 +137,7 @@ export default function CreatePostPage() {
             {isUploading ? (
               <div className="flex items-center gap-3">
                 <Loader2 className="animate-spin" />
-                <span className="text-xs tracking-widest">{uploadProgress > 0 ? `${uploadProgress}%` : uploadPart}</span>
+                <span className="text-xs tracking-widest">Uploading...</span>
               </div>
             ) : (
               <><Upload size={20} /> POST REEL NOW</>
@@ -213,19 +145,10 @@ export default function CreatePostPage() {
           </Button>
         </div>
 
-        {errorHint && (
-            <div className="bg-red-500/10 border border-red-500/20 p-5 rounded-3xl flex items-start gap-4">
-                <AlertTriangle className="text-red-500 shrink-0" size={20} />
-                <p className="text-[11px] text-red-200 font-bold uppercase leading-relaxed">
-                    {errorHint}
-                </p>
-            </div>
-        )}
-
         <div className="bg-blue-600/10 border border-blue-500/20 p-6 rounded-3xl flex items-start gap-3">
             <CheckCircle2 size={18} className="text-blue-400 shrink-0" />
             <p className="text-[11px] text-blue-100 leading-relaxed font-bold uppercase">
-                "अभिषेक भाई, आपकी वीडियो सुरक्षित तरीके से क्लाउड पर चढ़ाई जा रही है। चंक अपलोड मोड चालू है!"
+                "अभिषेक भाई, आपकी रील सुरक्षित तरीके से चढ़ाई जा रही है। यह सबसे मज़बूत v1.0 मोड है!"
             </p>
         </div>
       </main>
