@@ -42,7 +42,7 @@ export default function ReelsPage() {
             <Loader2 className="animate-spin text-primary h-12 w-12 relative z-10" />
           </div>
           <div className="space-y-1 text-center">
-            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary animate-pulse not-italic">A.snap Reels</p>
+            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-primary animate-pulse not-italic">Hot Video Reels</p>
             <p className="text-[8px] font-bold text-white/30 uppercase tracking-widest not-italic">Loading Premium Content...</p>
           </div>
       </div>
@@ -84,7 +84,7 @@ export default function ReelsPage() {
             <div className="space-y-2">
                 <h3 className="text-xl font-black uppercase text-white/40 tracking-tight not-italic">Feed is Empty</h3>
                 <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest max-w-[200px] mx-auto leading-relaxed not-italic">
-                    अभिषेक भाई, रामायण की पहली वीडियो अपलोड करो और जलवा दिखाओ! 🎬
+                    रामायण की पहली वीडियो अपलोड करो और जलवा दिखाओ! 🎬
                 </p>
             </div>
           </div>

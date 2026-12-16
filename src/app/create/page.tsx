@@ -58,7 +58,6 @@ function CreatePostContent() {
     const uploadPreset = "video_upload";
     const uniqueUploadId = `hot_mega_${Date.now()}_${Math.random().toString(36).substring(7)}`;
     
-    // Cloudinary standard chunk size is 5MB for most reliability
     const chunkSize = 5 * 1024 * 1024; 
     const totalChunks = Math.ceil(file.size / chunkSize);
     
@@ -73,9 +72,7 @@ function CreatePostContent() {
       const formData = new FormData();
       formData.append('upload_preset', uploadPreset);
       formData.append('cloud_name', cloudName);
-      // Essential: Tell Cloudinary what type of resource it is
       formData.append('resource_type', 'video');
-      // Some servers prefer the file part to be last
       formData.append('file', chunk);
       
       const contentRange = `bytes ${start}-${end - 1}/${file.size}`;
@@ -110,10 +107,9 @@ function CreatePostContent() {
             
             const errorMsg = errorData.error?.message || errorData.message || errorText || "";
             
-            // Critical: If status is 413 or message contains size limit, trigger hint
             if (response.status === 413 || errorMsg.toLowerCase().includes("too large") || errorMsg.includes("104857600")) {
                 setErrorHint(true);
-                throw new Error("Bhai, server 100MB ke upar ruk raha hai. Cloudinary dashboard check karein.");
+                throw new Error("Server 100MB ke upar ruk raha hai. Cloudinary dashboard check karein.");
             }
             
             throw new Error(errorMsg || `Server rejected part ${chunkIndex + 1}`);
@@ -133,7 +129,6 @@ function CreatePostContent() {
           retryCount++;
           if (retryCount >= maxRetries) throw err;
           console.warn(`Retry attempt ${retryCount} for chunk ${chunkIndex} due to:`, err.message);
-          // Wait before retrying
           await new Promise(r => setTimeout(r, 2000 * retryCount)); 
         }
       }
@@ -278,7 +273,7 @@ function CreatePostContent() {
                              <h4 className="font-black uppercase text-xs">Admin Action Required</h4>
                          </div>
                          <p className="text-[10px] text-red-200/70 font-bold uppercase leading-relaxed">
-                            अभिषेक भाई, Cloudinary सर्वर 100MB के ऊपर की फाइल को रोक रहा है। इसे ठीक करने के लिए: <br/>
+                            Cloudinary सर्वर 100MB के ऊपर की फाइल को रोक रहा है। इसे ठीक करने के लिए: <br/>
                             1. Cloudinary Settings &gt; Upload में जाएँ। <br/>
                             2. &apos;video_upload&apos; Preset एडिट करें। <br/>
                             3. &apos;Unsigned chunked uploads&apos; को ON कर दें और 100MB से ज़्यादा साइज़ सेट करें।
@@ -309,7 +304,7 @@ function CreatePostContent() {
                 <div className="space-y-1">
                     <p className="text-[10px] font-black uppercase text-green-200 tracking-tight">Mega Engine Active</p>
                     <p className="text-[9px] text-green-100/60 leading-relaxed font-bold uppercase">
-                        अभिषेक भाई, मैंने अपलोड इंजन को v4.0 पर अपडेट कर दिया है। अब यह 100MB की पाबंदियों को पार करने में ज़्यादा सक्षम है!
+                        अपलोड इंजन को v4.0 पर अपडेट कर दिया है। अब यह 100MB की पाबंदियों को पार करने में ज़्यादा सक्षम है!
                     </p>
                 </div>
             </div>

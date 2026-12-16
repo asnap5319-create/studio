@@ -1,4 +1,4 @@
-# Hot Video - Official Configuration & Backup (Abhishek Bhai)
+# Hot Video - Official Configuration & Backup
 
 This file contains all the secret settings and logic implemented for Hot Video. 
 Do not delete this, as it serves as a "Save Point" for the AI.

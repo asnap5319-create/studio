@@ -37,7 +37,7 @@ export function InstagramConnect({ userProfile }: { userProfile: any }) {
         updatedAt: serverTimestamp()
       });
 
-      toast({ title: "Ads Pushed to Instagram! 📸", description: "अभिषेक भाई, आपके विज्ञापन अब इस Instagram ID पर भागेंगे!" });
+      toast({ title: "Ads Pushed to Instagram! 📸", description: "आपके विज्ञापन अब इस Instagram ID पर भागेंगे!" });
     } catch (error: any) {
       console.error("IG Connect Error:", error);
       toast({ variant: 'destructive', title: "Connection Failed", description: "Database सिंक करने में दिक्कत हुई।" });
@@ -87,7 +87,7 @@ export function InstagramConnect({ userProfile }: { userProfile: any }) {
         <div className="space-y-1">
             <h3 className="text-lg font-black uppercase tracking-tighter not-italic">Push Ads to Instagram</h3>
             <p className="text-xs text-muted-foreground font-medium px-4 not-italic">
-                अभिषेक भाई, यहाँ अपनी ID डालो ताकि विज्ञापनों का पूरा रास्ता वहीं खुल जाए।
+                यहाँ अपनी ID डालो ताकि विज्ञापनों का पूरा रास्ता वहीं खुल जाए।
             </p>
         </div>
         
