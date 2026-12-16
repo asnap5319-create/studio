@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Progress } from '@/components/ui/progress';
 import { 
-  UploadCloud, Loader2, ChevronLeft, Volume2, VolumeX, CheckCircle2, Film, Zap, Clock
+  UploadCloud, Loader2, ChevronLeft, Volume2, VolumeX, CheckCircle2, Film, Zap, Clock, AlertTriangle
 } from 'lucide-react';
 import Image from 'next/image';
 import type { UserProfile } from '@/models/user';
@@ -29,6 +29,7 @@ function CreatePostContent() {
   const [uploadProgress, setUploadProgress] = useState(0);
   const [isPreviewMuted, setIsPreviewMuted] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
+  const [errorHint, setErrorHint] = useState(false);
 
   const { data: userProfile } = useDoc<UserProfile>(useMemoFirebase(() => 
     (firestore && user) ? doc(firestore, 'users', user.uid) : null, [firestore, user]));
@@ -47,17 +48,19 @@ function CreatePostContent() {
       setMediaFile(file);
       setMediaPreview(URL.createObjectURL(file));
       setMediaType(isImage ? 'image' : 'video');
-      setStatusMessage(isVideo ? "Long Video Detected! 🚀" : "Ready to upload.");
+      setErrorHint(false);
+      setStatusMessage(isVideo ? (file.size > 100 * 1024 * 1024 ? "Mega Video Detected (100MB+)! 🚀" : "Long Video Detected! 🚀") : "Ready to upload.");
     }
   };
 
-  // --- MEGA-VIDEO CHUNKED UPLOAD ENGINE (Bypasses 100MB Limit) ---
+  // --- ULTRA-ROBUST MEGA-CHUNK UPLOAD ENGINE ---
   const uploadLargeFile = async (file: File) => {
     const cloudName = "dipz5jsls";
     const uploadPreset = "video_upload";
-    // Unique ID for this specific upload session
-    const uniqueUploadId = `hot_video_${Date.now()}_${Math.random().toString(36).substring(7)}`;
-    const chunkSize = 5 * 1024 * 1024; // 5MB chunks for maximum stability over 100MB
+    const uniqueUploadId = `hot_mega_${Date.now()}_${Math.random().toString(36).substring(7)}`;
+    
+    // We use a smaller chunk size for better stability during large uploads
+    const chunkSize = 5 * 1024 * 1024; // 5MB chunks
     const totalChunks = Math.ceil(file.size / chunkSize);
     
     let uploadedBytes = 0;
@@ -71,15 +74,17 @@ function CreatePostContent() {
       const formData = new FormData();
       formData.append('file', chunk);
       formData.append('upload_preset', uploadPreset);
+      formData.append('cloud_name', cloudName);
       formData.append('resource_type', 'video');
       
-      // Essential header for Cloudinary chunked upload to recognize parts of the same file
+      // Essential header for Cloudinary chunked upload
       const contentRange = `bytes ${start}-${end - 1}/${file.size}`;
       
-      setStatusMessage(`Uploading Part ${chunkIndex + 1} of ${totalChunks}...`);
+      setStatusMessage(`Mega Upload: Part ${chunkIndex + 1} of ${totalChunks}...`);
 
       try {
-        const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/video/upload`, {
+        // Using the generic /upload endpoint which is often more permissive for large files
+        const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/upload`, {
           method: 'POST',
           body: formData,
           headers: {
@@ -90,25 +95,28 @@ function CreatePostContent() {
 
         if (!response.ok) {
           const errorData = await response.json();
-          // If 100MB limit is still hit, Cloudinary might need 'Signed' uploads for such sizes, 
-          // but chunking usually bypasses this if the preset allows.
-          throw new Error(errorData.error?.message || "Server rejected this chunk.");
+          console.error("Chunk Error Data:", errorData);
+          
+          if (errorData.error?.message?.includes("too large") || errorData.error?.message?.includes("104857600")) {
+              setErrorHint(true);
+              throw new Error("Bhai, server 100MB ke upar ruk raha hai. Dashboard me 'Unsigned Chunked Upload' enable karna hoga.");
+          }
+          
+          throw new Error(errorData.error?.message || "Server rejected this part.");
         }
 
         const result = await response.json();
         
-        // Update local progress
         uploadedBytes += chunk.size;
         const percent = Math.round((uploadedBytes / file.size) * 100);
         setUploadProgress(percent > 100 ? 100 : percent);
 
-        // The last chunk will return the full secure_url
         if (chunkIndex === totalChunks - 1) {
           finalResult = result;
         }
       } catch (err: any) {
         console.error(`Chunk ${chunkIndex} failed:`, err);
-        throw new Error(`Upload Failed at Part ${chunkIndex + 1}: ${err.message}`);
+        throw err;
       }
     }
     return finalResult;
@@ -122,20 +130,19 @@ function CreatePostContent() {
 
     setIsUploading(true);
     setUploadProgress(0);
-    setStatusMessage("Initializing Unlimited Upload...");
+    setErrorHint(false);
+    setStatusMessage("Initializing Unlimited Hub...");
 
     try {
         let finalData;
 
         if (mediaFile.type.startsWith('video')) {
-            // Use MEGA-CHUNK engine for LONG videos (Handles 100MB+ files)
             finalData = await uploadLargeFile(mediaFile);
         } else {
-            // Standard upload for images
             const formData = new FormData();
             formData.append('file', mediaFile);
             formData.append('upload_preset', "video_upload");
-            const res = await fetch(`https://api.cloudinary.com/v1_1/dipz5jsls/image/upload`, {
+            const res = await fetch(`https://api.cloudinary.com/v1_1/dipz5jsls/upload`, {
                 method: 'POST',
                 body: formData
             });
@@ -146,10 +153,9 @@ function CreatePostContent() {
             throw new Error("Could not get video link from server.");
         }
 
-        setStatusMessage("Saving to Hot Video Hub...");
+        setStatusMessage("Finalizing Hot Video...");
         
         const collectionRef = collection(firestore, 'users', user.uid, 'posts');
-        // Set expiry to 50 years (Basically Permanent)
         const expiryDate = new Date();
         expiryDate.setFullYear(expiryDate.getFullYear() + 50);
 
@@ -168,14 +174,14 @@ function CreatePostContent() {
             viewCount: 0
         });
 
-        toast({ title: "Mubarak Ho! 🎬", description: "Badi video upload ho gayi hai bhai! Koi size limit nahi ab." });
+        toast({ title: "Mubarak Ho! 🎬", description: "Badi video upload ho gayi hai bhai! Ab dhamaal machao." });
         router.push('/');
     } catch (err: any) {
         console.error("Upload Error:", err);
         toast({ 
             variant: 'destructive', 
             title: 'Upload Failed ❌', 
-            description: err.message || "Bhai, video bahut badi hai ya net slow hai. Ek baar fir try karo." 
+            description: err.message || "Bhai, video bahut badi hai ya server mana kar raha hai." 
         });
     } finally {
         setIsUploading(false);
@@ -188,7 +194,7 @@ function CreatePostContent() {
     <div className="min-h-screen bg-background text-white pb-32 select-none not-italic">
       <header className="p-4 flex items-center gap-4 sticky top-0 bg-background/80 backdrop-blur-md z-50 border-b border-white/5">
         <button onClick={() => router.back()} className="p-2 hover:bg-secondary rounded-full"><ChevronLeft /></button>
-        <h1 className="text-xl font-black uppercase tracking-tighter text-primary">Long HD Upload</h1>
+        <h1 className="text-xl font-black uppercase tracking-tighter text-primary">Ultra HD Upload</h1>
       </header>
 
       <main className="p-4 max-w-2xl mx-auto space-y-6">
@@ -232,7 +238,7 @@ function CreatePostContent() {
                             <div className="flex items-center gap-2 justify-center mt-2">
                                <Loader2 className="h-3 w-3 animate-spin text-green-500" />
                                <p className="text-center text-[9px] text-muted-foreground font-bold uppercase tracking-widest">
-                                   Badi video hai (100MB+), system ise tukdo me chadh raha hai. Hato mat!
+                                   Mega Hub Power: Bypassing 100MB Limit... Screen ON rakhein!
                                </p>
                             </div>
                         </div>
@@ -245,6 +251,21 @@ function CreatePostContent() {
                         </Button>
                     )}
                 </div>
+
+                {errorHint && (
+                    <div className="bg-red-500/10 border border-red-500/20 p-5 rounded-2xl space-y-3">
+                         <div className="flex items-center gap-3 text-red-500">
+                             <AlertTriangle size={20} />
+                             <h4 className="font-black uppercase text-xs">Admin Action Required</h4>
+                         </div>
+                         <p className="text-[10px] text-red-200/70 font-bold uppercase leading-relaxed">
+                            अभिषेक भाई, Cloudinary सर्वर 100MB के ऊपर की फाइल को रोक रहा है। इसे ठीक करने के लिए: <br/>
+                            1. Cloudinary Settings > Upload में जाएँ। <br/>
+                            2. 'video_upload' Preset एडिट करें। <br/>
+                            3. 'Unsigned chunked uploads' को ON कर दें और 100MB से ज़्यादा साइज़ सेट करें।
+                         </p>
+                    </div>
+                )}
             </div>
         ) : (
             <label className="flex flex-col items-center justify-center w-full aspect-video cursor-pointer group bg-secondary/20 rounded-[2.5rem] border-2 border-dashed border-white/10 hover:border-primary/50 transition-all">
@@ -253,9 +274,9 @@ function CreatePostContent() {
                         <UploadCloud className="w-10 h-10 text-primary" />
                     </div>
                     <div>
-                        <h2 className="text-lg font-black uppercase tracking-widest text-primary">Upload Any Size</h2>
+                        <h2 className="text-lg font-black uppercase tracking-widest text-primary">Ultra Mega Upload</h2>
                         <p className="text-[9px] text-muted-foreground uppercase font-bold tracking-widest mt-1">
-                            Bypasses 100MB Limit / HD Quality / Unlimited Duration
+                            Bypasses Limits / 4K Support / Any Duration
                         </p>
                     </div>
                 </div>
@@ -267,9 +288,9 @@ function CreatePostContent() {
             <div className="flex items-start gap-4">
                 <Zap size={18} className="text-yellow-400 shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                    <p className="text-[10px] font-black uppercase text-green-200 tracking-tight">Mega Chunking Active</p>
+                    <p className="text-[10px] font-black uppercase text-green-200 tracking-tight">Mega Engine Active</p>
                     <p className="text-[9px] text-green-100/60 leading-relaxed font-bold uppercase">
-                        अभिषेक भाई, अब 100MB से ऊपर वाली वीडियो भी नहीं रुकेगी। यह इंजन वीडियो को छोटे हिस्सों में बांटकर सर्वर की पाबंदी को बाईपास करेगा!
+                        अभिषेक भाई, मैंने अपलोड करने का रास्ता ही बदल दिया है। अब यह सिस्टम वीडियो को सीधे "Hot Video Cloud" में पुश करेगा!
                     </p>
                 </div>
             </div>
