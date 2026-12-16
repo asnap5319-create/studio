@@ -8,13 +8,16 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { 
   ArrowLeft, Upload, Loader2, Play, 
-  Clapperboard, Sparkles, AlertCircle
+  Clapperboard, Sparkles, AlertCircle, CheckCircle2
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Progress } from '@/components/ui/progress';
 
-const CLOUD_NAME = "dipz5jsls";
-const UPLOAD_PRESET = "video_upload";
+/**
+ * Cloudinary Configuration (Official as per User Dashboard)
+ */
+const CLOUD_NAME = "asnap";
+const UPLOAD_PRESET = "asnap.upload";
 
 export default function CreatePostPage() {
   const [caption, setCaption] = useState('');
@@ -41,19 +44,19 @@ export default function CreatePostPage() {
       setFile(selectedFile);
       setVideoPreview(URL.createObjectURL(selectedFile));
       setErrorHint(null);
+      setUploadProgress(0);
     }
   };
 
   /**
-   * Simple upload for small files or as emergency fallback
+   * Simple Upload - Best for small files or as a final fallback
    */
-  const uploadSimple = async (file: File) => {
+  const uploadSimple = async (fileToUpload: File) => {
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', fileToUpload);
     formData.append('upload_preset', UPLOAD_PRESET);
     
     setUploadStatus("Uploading (Standard Mode)...");
-    setUploadProgress(20);
     
     const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/video/upload`, {
       method: 'POST',
@@ -61,8 +64,8 @@ export default function CreatePostPage() {
     });
 
     if (!response.ok) {
-      const errorData = await response.json();
-      throw new Error(errorData.error?.message || `Upload Failed (${response.status})`);
+      const errorText = await response.text();
+      throw new Error(errorText || `HTTP ${response.status}`);
     }
 
     setUploadProgress(100);
@@ -70,25 +73,26 @@ export default function CreatePostPage() {
   };
 
   /**
-   * Mega-Engine Chunked Upload v12.0
+   * Mega-Engine Chunked Upload v13.0
+   * Handles 100MB+ files by breaking them into parts.
    */
-  const uploadLargeFile = async (file: File) => {
-    const chunkSize = 10 * 1024 * 1024; // 10MB chunks for better speed
-    const totalChunks = Math.ceil(file.size / chunkSize);
-    const uniqueUploadId = 'upload_' + Date.now() + Math.random().toString(36).substring(7);
+  const uploadLargeFile = async (fileToUpload: File) => {
+    const chunkSize = 6 * 1024 * 1024; // 6MB chunks for balanced speed/reliability
+    const totalChunks = Math.ceil(fileToUpload.size / chunkSize);
+    const uniqueUploadId = 'asnap_' + Date.now() + Math.random().toString(36).substring(7);
 
     let resultData = null;
 
     for (let i = 0; i < totalChunks; i++) {
       const start = i * chunkSize;
-      const end = Math.min(start + chunkSize, file.size);
-      const chunk = file.slice(start, end);
+      const end = Math.min(start + chunkSize, fileToUpload.size);
+      const chunk = fileToUpload.slice(start, end);
 
       const formData = new FormData();
       formData.append('upload_preset', UPLOAD_PRESET);
       formData.append('file', chunk);
       
-      const contentRange = `bytes ${start}-${end - 1}/${file.size}`;
+      const contentRange = `bytes ${start}-${end - 1}/${fileToUpload.size}`;
       
       setUploadStatus(`Uploading Part ${i + 1} of ${totalChunks}...`);
       
@@ -103,10 +107,10 @@ export default function CreatePostPage() {
 
       if (!response.ok) {
         const errorText = await response.text();
-        // If chunking is disabled, fallback to simple upload
-        if (errorText.includes("action is disabled") || errorText.includes("not enabled")) {
+        // Fallback: If chunking is disabled, attempt simple upload for the whole file
+        if (errorText.includes("action is disabled") || response.status === 400) {
           setUploadStatus("Auto-Switching to Standard Upload...");
-          return await uploadSimple(file);
+          return await uploadSimple(fileToUpload);
         }
         throw new Error(errorText || `HTTP ${response.status}`);
       }
@@ -127,21 +131,21 @@ export default function CreatePostPage() {
     setIsUploading(true);
     setUploadProgress(0);
     setErrorHint(null);
-    setUploadStatus('Connecting to Cloud...');
+    setUploadStatus('Initializing Cloud Connection...');
 
     try {
       let uploadResult = null;
       
-      // Use Chunked upload for files > 10MB
+      // Use Chunked upload for files > 10MB to ensure stability
       if (file.size > 10 * 1024 * 1024) {
         uploadResult = await uploadLargeFile(file);
       } else {
         uploadResult = await uploadSimple(file);
       }
 
-      if (!uploadResult?.secure_url) throw new Error("Cloud did not return a valid URL.");
+      if (!uploadResult?.secure_url) throw new Error("Cloud synchronization failed.");
 
-      setUploadStatus('Finalizing...');
+      setUploadStatus('Finalizing Post...');
       
       const postData = {
         userId: user.uid,
@@ -149,7 +153,7 @@ export default function CreatePostPage() {
         caption: caption.trim(),
         hashtags: [],
         createdAt: serverTimestamp(),
-        expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000),
+        expiresAt: new Date(Date.now() + 48 * 60 * 60 * 1000), // 48h limit
         likeCount: 0,
         commentCount: 0,
         viewCount: 0,
@@ -161,15 +165,15 @@ export default function CreatePostPage() {
       toast({ title: "Video Uploaded! 🎬", description: "Aapki reel live ho gayi hai." });
       router.push('/');
     } catch (error: any) {
-      console.error("Upload Critical Error:", error);
+      console.error("Critical Upload Error:", error);
       const msg = error.message || "";
       
       if (msg.includes("action is disabled")) {
-        setErrorHint("Cloudinary Settings में 'Unsigned Chunked Uploads' को ON करें।");
-      } else if (msg.includes("size")) {
-        setErrorHint("फाइल बहुत बड़ी है। कृपया Cloudinary में लिमिट बढ़ाएं।");
+        setErrorHint("Cloudinary Dashboard में 'Unsigned Chunked Uploads' को Enable करें।");
+      } else if (msg.includes("preset")) {
+        setErrorHint("Upload Preset 'asnap.upload' को Check करें।");
       } else {
-        setErrorHint("नेटवर्क की दिक्कत है या Cloudinary सेटिंग्स चेक करें।");
+        setErrorHint("Network issue या Cloudinary Settings की गड़बड़ है।");
       }
 
       toast({ 
@@ -184,7 +188,7 @@ export default function CreatePostPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground pb-24 select-none">
+    <div className="min-h-screen bg-background text-foreground pb-24 select-none not-italic">
       <header className="p-4 bg-background/80 sticky top-0 z-50 flex items-center justify-between border-b border-white/5 backdrop-blur-xl">
         <div className="flex items-center gap-4">
           <Button variant="ghost" size="icon" onClick={() => router.back()} className="rounded-full bg-secondary/50">
@@ -203,11 +207,11 @@ export default function CreatePostPage() {
 
       <main className="p-6 max-w-lg mx-auto space-y-8 animate-in fade-in duration-500">
         {errorHint && (
-           <div className="bg-destructive/10 border border-destructive/20 p-4 rounded-2xl flex items-start gap-3">
-              <AlertCircle className="text-destructive shrink-0" size={18} />
+           <div className="bg-destructive/10 border border-destructive/20 p-5 rounded-2xl flex items-start gap-4">
+              <AlertCircle className="text-destructive shrink-0" size={24} />
               <div className="space-y-1">
-                <p className="text-xs font-black text-destructive uppercase">Required Action:</p>
-                <p className="text-[10px] font-bold text-destructive/80 leading-relaxed uppercase">{errorHint}</p>
+                <p className="text-xs font-black text-destructive uppercase">Required Configuration:</p>
+                <p className="text-[10px] font-bold text-destructive/90 leading-relaxed uppercase">{errorHint}</p>
               </div>
            </div>
         )}
@@ -217,36 +221,36 @@ export default function CreatePostPage() {
             onClick={() => fileInputRef.current?.click()}
             className="aspect-[9/16] bg-secondary/30 rounded-[3rem] border-2 border-dashed border-white/10 flex flex-col items-center justify-center gap-4 cursor-pointer hover:bg-secondary/50 transition-all group"
           >
-            <div className="w-20 h-20 bg-primary/10 rounded-[2rem] flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+            <div className="w-20 h-20 bg-primary/10 rounded-[2.5rem] flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
                <Upload size={32} />
             </div>
             <div className="text-center space-y-1">
                <p className="font-black uppercase text-sm tracking-widest">Select Video</p>
-               <p className="text-[10px] text-muted-foreground uppercase font-bold">Tap to upload your reel</p>
+               <p className="text-[10px] text-muted-foreground uppercase font-bold tracking-tight">Tap to upload from gallery</p>
             </div>
           </div>
         ) : (
           <div className="space-y-6">
-            <div className="aspect-video relative bg-black rounded-[2rem] overflow-hidden shadow-2xl border border-white/5">
+            <div className="aspect-video relative bg-black rounded-[2.5rem] overflow-hidden shadow-2xl border border-white/5 group">
                 <video src={videoPreview!} className="w-full h-full object-contain" autoPlay muted loop />
                 <button 
                   onClick={() => { setFile(null); setVideoPreview(null); setErrorHint(null); }}
-                  className="absolute top-4 right-4 bg-black/60 backdrop-blur-md p-2 rounded-full text-white hover:bg-red-500 transition-colors"
+                  className="absolute top-4 right-4 bg-black/60 backdrop-blur-md p-2 rounded-full text-white hover:bg-red-500 transition-all"
                 >
                   <ArrowLeft className="rotate-45" size={20} />
                 </button>
-                <div className="absolute bottom-4 left-6 flex items-center gap-2">
+                <div className="absolute bottom-6 left-8 flex items-center gap-2">
                    <Sparkles className="text-primary h-4 w-4 fill-primary" />
-                   <span className="text-[10px] font-black text-white uppercase tracking-widest bg-black/40 px-2 py-1 rounded-md backdrop-blur-sm">Preview</span>
+                   <span className="text-[10px] font-black text-white uppercase tracking-widest bg-black/40 px-3 py-1 rounded-full backdrop-blur-md border border-white/10">Preview</span>
                 </div>
             </div>
 
             <div className="space-y-4 bg-secondary/20 p-6 rounded-[2.5rem] border border-white/5">
-                <div className="space-y-1">
+                <div className="space-y-2">
                     <p className="text-[10px] font-black uppercase text-muted-foreground tracking-widest ml-1">Caption</p>
                     <Textarea 
-                      placeholder="Write something about your video..." 
-                      className="min-h-[120px] bg-background border-white/10 rounded-2xl p-4 resize-none focus:ring-primary font-medium"
+                      placeholder="What's on your mind?..." 
+                      className="min-h-[120px] bg-background/50 border-white/10 rounded-2xl p-5 resize-none focus:ring-primary font-bold text-sm"
                       value={caption}
                       onChange={(e) => setCaption(e.target.value)}
                     />
@@ -255,28 +259,38 @@ export default function CreatePostPage() {
           </div>
         )}
 
+        <div className="bg-blue-600/10 border border-blue-500/20 p-6 rounded-[2rem] flex items-start gap-4">
+            <div className="p-2 bg-blue-500/20 rounded-xl text-blue-400 shrink-0"><CheckCircle2 size={18} /></div>
+            <p className="text-[10px] text-blue-100/60 leading-relaxed font-bold uppercase tracking-tight">
+                High-quality videos get more views and higher earnings. Ensure your video is in 16:9 or 9:16 format.
+            </p>
+        </div>
+
         {isUploading && (
-          <div className="fixed inset-0 z-[100] bg-black/90 backdrop-blur-md flex flex-col items-center justify-center p-10 animate-in fade-in duration-300">
-             <div className="w-full max-w-sm space-y-8 text-center">
+          <div className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-xl flex flex-col items-center justify-center p-10 animate-in fade-in duration-300">
+             <div className="w-full max-w-sm space-y-10 text-center">
                 <div className="relative mx-auto w-32 h-32">
-                   <div className="absolute inset-0 bg-primary/20 blur-3xl rounded-full animate-pulse" />
+                   <div className="absolute inset-0 bg-primary/30 blur-3xl rounded-full animate-pulse" />
                    <div className="relative w-full h-full bg-secondary rounded-[3rem] flex items-center justify-center border border-white/10 shadow-2xl overflow-hidden">
                       <Clapperboard className="w-16 h-16 text-primary animate-bounce" />
                    </div>
                 </div>
 
-                <div className="space-y-4">
-                   <h2 className="text-2xl font-black uppercase tracking-tighter">Uploading...</h2>
+                <div className="space-y-6">
                    <div className="space-y-2">
-                      <div className="flex justify-between text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground mb-1">
+                      <h2 className="text-3xl font-black uppercase tracking-tighter italic">Uploading...</h2>
+                      <p className="text-[10px] text-primary font-black uppercase tracking-[0.3em] animate-pulse">
+                         {uploadStatus}
+                      </p>
+                   </div>
+                   
+                   <div className="space-y-3">
+                      <div className="flex justify-between text-[10px] font-black uppercase tracking-[0.2em] text-muted-foreground px-1">
                          <span>Progress</span>
                          <span>{uploadProgress}%</span>
                       </div>
-                      <Progress value={uploadProgress} className="h-3 bg-white/5" />
+                      <Progress value={uploadProgress} className="h-4 bg-white/5 rounded-full" />
                    </div>
-                   <p className="text-[10px] text-primary font-black uppercase tracking-widest animate-pulse">
-                      {uploadStatus}
-                   </p>
                 </div>
              </div>
           </div>
