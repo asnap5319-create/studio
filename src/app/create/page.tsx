@@ -58,7 +58,6 @@ function CreatePostContent() {
     const uploadPreset = "video_upload";
     const uniqueUploadId = `hot_mega_${Date.now()}_${Math.random().toString(36).substring(7)}`;
     
-    // Using standard 5MB chunks
     const chunkSize = 5 * 1024 * 1024; 
     const totalChunks = Math.ceil(file.size / chunkSize);
     
@@ -76,7 +75,6 @@ function CreatePostContent() {
       formData.append('cloud_name', cloudName);
       formData.append('resource_type', 'video');
       
-      // Essential header for Cloudinary chunked upload
       const contentRange = `bytes ${start}-${end - 1}/${file.size}`;
       
       setStatusMessage(`Mega Upload: Part ${chunkIndex + 1} of ${totalChunks}...`);
@@ -95,11 +93,12 @@ function CreatePostContent() {
           const errorData = await response.json().catch(() => ({}));
           console.error("Chunk Error Data:", errorData);
           
-          // Enhanced error detection for the 100MB limit
           const errorMsg = errorData.error?.message || errorData.message || "";
+          
+          // Detect size limit or server rejection
           if (errorMsg.includes("too large") || errorMsg.includes("104857600") || response.status === 413 || Object.keys(errorData).length === 0) {
               setErrorHint(true);
-              throw new Error("Bhai, server 100MB ke upar ruk raha hai. Dashboard setting check karein.");
+              throw new Error("Bhai, server 100MB ke upar ruk raha hai. Dashboard check karein.");
           }
           
           throw new Error(errorMsg || "Server rejected this part.");
@@ -174,7 +173,7 @@ function CreatePostContent() {
             viewCount: 0
         });
 
-        toast({ title: "Mubarak Ho! 🎬", description: "Badi video upload ho gayi hai bhai! Ab dhamaal machao." });
+        toast({ title: "Mubarak Ho! 🎬", description: "Badi video upload ho gayi hai bhai!" });
         router.push('/');
     } catch (err: any) {
         console.error("Upload Error:", err);
@@ -261,8 +260,8 @@ function CreatePostContent() {
                          <p className="text-[10px] text-red-200/70 font-bold uppercase leading-relaxed">
                             अभिषेक भाई, Cloudinary सर्वर 100MB के ऊपर की फाइल को रोक रहा है। इसे ठीक करने के लिए: <br/>
                             1. Cloudinary Settings &gt; Upload में जाएँ। <br/>
-                            2. 'video_upload' Preset एडिट करें। <br/>
-                            3. 'Unsigned chunked uploads' को ON कर दें और 100MB से ज़्यादा साइज़ सेट करें।
+                            2. &apos;video_upload&apos; Preset एडिट करें। <br/>
+                            3. &apos;Unsigned chunked uploads&apos; को ON कर दें और 100MB से ज़्यादा साइज़ सेट करें।
                          </p>
                     </div>
                 )}
@@ -290,7 +289,7 @@ function CreatePostContent() {
                 <div className="space-y-1">
                     <p className="text-[10px] font-black uppercase text-green-200 tracking-tight">Mega Engine Active</p>
                     <p className="text-[9px] text-green-100/60 leading-relaxed font-bold uppercase">
-                        अभिषेक भाई, मैंने अपलोड करने का रास्ता ही बदल दिया है। अब यह सिस्टम वीडियो को सीधे "Hot Video Cloud" में पुश करेगा!
+                        अभिषेक भाई, मैंने अपलोड करने का रास्ता ही बदल दिया है। अब यह सिस्टम वीडियो को सीधे &quot;Hot Video Cloud&quot; में पुश करेगा!
                     </p>
                 </div>
             </div>
