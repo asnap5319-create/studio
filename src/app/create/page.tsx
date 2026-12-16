@@ -50,7 +50,7 @@ function CreatePostContent() {
       setMediaType(isImage ? 'image' : 'video');
       setErrorHint(false);
       setUploadProgress(0);
-      setStatusMessage(isVideo ? (file.size > 100 * 1024 * 1024 ? "Mega Video Detected (100MB+)! 🚀" : "Long Video Detected! 🚀") : "Ready to upload.");
+      setStatusMessage(isVideo ? "Badi video detected! 🚀" : "Ready to upload.");
     }
   };
 
@@ -191,7 +191,7 @@ function CreatePostContent() {
             viewCount: 0
         });
 
-        toast({ title: "Mubarak Ho! 🎬", description: "Badi video upload हो गई भाई!" });
+        toast({ title: "Mubarak Ho! 🎬", description: "Badi video upload ho gayi bhai!" });
         router.push('/');
     } catch (err: any) {
         console.error("Final Upload Error:", err);
