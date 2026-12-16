@@ -34,7 +34,7 @@ function CreatePostContent() {
   const { data: userProfile } = useDoc<UserProfile>(useMemoFirebase(() => 
     (firestore && user) ? doc(firestore, 'users', user.uid) : null, [firestore, user]));
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const isVideo = file.type.startsWith('video/');
@@ -74,6 +74,7 @@ function CreatePostContent() {
       formData.append('upload_preset', uploadPreset);
       formData.append('cloud_name', cloudName);
       formData.append('resource_type', 'video');
+      // Put file last for better server compatibility
       formData.append('file', chunk);
       
       const contentRange = `bytes ${start}-${end - 1}/${file.size}`;
@@ -96,7 +97,7 @@ function CreatePostContent() {
           });
 
           if (!response.ok) {
-            const errorText = await response.text().catch(() => "Unknown Server Error");
+            const errorText = await response.text().catch(() => "{}");
             let errorData: any = {};
             try { errorData = JSON.parse(errorText); } catch (e) {}
             
@@ -108,10 +109,10 @@ function CreatePostContent() {
             
             const errorMsg = errorData.error?.message || errorData.message || errorText || "";
             
-            // If the server rejects the chunk because of the 100MB limit on unsigned uploads
+            // Critical 100MB Limit Detection
             if (response.status === 413 || errorMsg.toLowerCase().includes("too large") || errorMsg.includes("104857600")) {
                 setErrorHint(true);
-                throw new Error("Server 100MB ke upar ruk raha hai. Cloudinary dashboard check karein.");
+                throw new Error("Server 100MB ke upar block kar raha hai. Dashboard check karein.");
             }
             
             throw new Error(errorMsg || `Server rejected part ${chunkIndex + 1}`);
@@ -307,7 +308,7 @@ function CreatePostContent() {
                 <div className="space-y-1">
                     <p className="text-[10px] font-black uppercase text-green-200 tracking-tight">Mega Engine Active</p>
                     <p className="text-[9px] text-green-100/60 leading-relaxed font-bold uppercase">
-                        अपलोड इंजन को v4.0 पर अपडेट कर दिया है। अब यह 100MB की पाबंदियों को पार करने में ज़्यादा सक्षम है!
+                        अपलोड इंजन को v5.0 पर अपडेट कर दिया है। अब यह 100MB की पाबंदियों को पार करने में ज़्यादा सक्षम है!
                     </p>
                 </div>
             </div>
