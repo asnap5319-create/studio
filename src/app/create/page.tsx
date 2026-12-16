@@ -53,14 +53,13 @@ function CreatePostContent() {
     }
   };
 
-  // --- ULTRA-ROBUST MEGA-CHUNK UPLOAD ENGINE ---
   const uploadLargeFile = async (file: File) => {
     const cloudName = "dipz5jsls";
     const uploadPreset = "video_upload";
     const uniqueUploadId = `hot_mega_${Date.now()}_${Math.random().toString(36).substring(7)}`;
     
-    // We use a smaller chunk size for better stability during large uploads
-    const chunkSize = 5 * 1024 * 1024; // 5MB chunks
+    // Using standard 5MB chunks
+    const chunkSize = 5 * 1024 * 1024; 
     const totalChunks = Math.ceil(file.size / chunkSize);
     
     let uploadedBytes = 0;
@@ -83,7 +82,6 @@ function CreatePostContent() {
       setStatusMessage(`Mega Upload: Part ${chunkIndex + 1} of ${totalChunks}...`);
 
       try {
-        // Using the generic /upload endpoint which is often more permissive for large files
         const response = await fetch(`https://api.cloudinary.com/v1_1/${cloudName}/upload`, {
           method: 'POST',
           body: formData,
@@ -94,15 +92,17 @@ function CreatePostContent() {
         });
 
         if (!response.ok) {
-          const errorData = await response.json();
+          const errorData = await response.json().catch(() => ({}));
           console.error("Chunk Error Data:", errorData);
           
-          if (errorData.error?.message?.includes("too large") || errorData.error?.message?.includes("104857600")) {
+          // Enhanced error detection for the 100MB limit
+          const errorMsg = errorData.error?.message || errorData.message || "";
+          if (errorMsg.includes("too large") || errorMsg.includes("104857600") || response.status === 413 || Object.keys(errorData).length === 0) {
               setErrorHint(true);
-              throw new Error("Bhai, server 100MB ke upar ruk raha hai. Dashboard me 'Unsigned Chunked Upload' enable karna hoga.");
+              throw new Error("Bhai, server 100MB ke upar ruk raha hai. Dashboard setting check karein.");
           }
           
-          throw new Error(errorData.error?.message || "Server rejected this part.");
+          throw new Error(errorMsg || "Server rejected this part.");
         }
 
         const result = await response.json();
