@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, ChangeEvent, Suspense } from 'react';
+import { useState, useRef, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import { useFirebase, useUser, useDoc, useMemoFirebase } from '@/firebase';
 import { addDoc, collection, serverTimestamp, doc, Timestamp } from 'firebase/firestore';
@@ -49,6 +49,7 @@ function CreatePostContent() {
       setMediaPreview(URL.createObjectURL(file));
       setMediaType(isImage ? 'image' : 'video');
       setErrorHint(false);
+      setUploadProgress(0);
       setStatusMessage(isVideo ? (file.size > 100 * 1024 * 1024 ? "Mega Video Detected (100MB+)! 🚀" : "Long Video Detected! 🚀") : "Ready to upload.");
     }
   };
@@ -58,7 +59,7 @@ function CreatePostContent() {
     const uploadPreset = "video_upload";
     const uniqueUploadId = `hot_mega_${Date.now()}_${Math.random().toString(36).substring(7)}`;
     
-    // Chunk size: 5MB (Cloudinary standard)
+    // Chunk size: 5MB
     const chunkSize = 5 * 1024 * 1024; 
     const totalChunks = Math.ceil(file.size / chunkSize);
     
@@ -74,7 +75,7 @@ function CreatePostContent() {
       formData.append('upload_preset', uploadPreset);
       formData.append('cloud_name', cloudName);
       formData.append('resource_type', 'video');
-      // Put file last for better server compatibility
+      // Crucial: file goes last
       formData.append('file', chunk);
       
       const contentRange = `bytes ${start}-${end - 1}/${file.size}`;
@@ -101,21 +102,19 @@ function CreatePostContent() {
             let errorData: any = {};
             try { errorData = JSON.parse(errorText); } catch (e) {}
             
-            console.error(`Chunk ${chunkIndex} Error (Attempt ${retryCount + 1}):`, { 
+            console.error(`Chunk ${chunkIndex} Error:`, { 
               status: response.status, 
               errorData, 
               text: errorText.substring(0, 200) 
             });
             
-            const errorMsg = errorData.error?.message || errorData.message || errorText || "";
-            
             // Critical 100MB Limit Detection
-            if (response.status === 413 || errorMsg.toLowerCase().includes("too large") || errorMsg.includes("104857600")) {
+            if (response.status === 413 || errorText.toLowerCase().includes("too large") || errorText.includes("104857600")) {
                 setErrorHint(true);
                 throw new Error("Server 100MB ke upar block kar raha hai. Dashboard check karein.");
             }
             
-            throw new Error(errorMsg || `Server rejected part ${chunkIndex + 1}`);
+            throw new Error(`Server rejected part ${chunkIndex + 1}`);
           }
 
           const result = await response.json();
@@ -131,7 +130,6 @@ function CreatePostContent() {
         } catch (err: any) {
           retryCount++;
           if (retryCount >= maxRetries) throw err;
-          console.warn(`Retry attempt ${retryCount} for chunk ${chunkIndex} due to:`, err.message);
           await new Promise(r => setTimeout(r, 2000 * retryCount)); 
         }
       }
@@ -148,12 +146,11 @@ function CreatePostContent() {
     setIsUploading(true);
     setUploadProgress(0);
     setErrorHint(false);
-    setStatusMessage("Initializing Unlimited Hub...");
+    setStatusMessage("Initializing High Speed Upload...");
 
     try {
         let finalData;
 
-        // Use chunked upload for videos, standard for small images
         if (mediaFile.type.startsWith('video')) {
             finalData = await uploadLargeFile(mediaFile);
         } else {
@@ -165,17 +162,18 @@ function CreatePostContent() {
                 body: formData
             });
             finalData = await res.json();
+            setUploadProgress(100);
         }
 
         if (!finalData || !finalData.secure_url) {
-            throw new Error("Could not get link from server.");
+            throw new Error("Could not get secure link from server.");
         }
 
-        setStatusMessage("Finalizing Hot Video...");
+        setStatusMessage("Saving to Hot Video Cloud...");
         
         const collectionRef = collection(firestore, 'users', user.uid, 'posts');
         const expiryDate = new Date();
-        expiryDate.setFullYear(expiryDate.getFullYear() + 50); // Effectively permanent
+        expiryDate.setFullYear(expiryDate.getFullYear() + 50);
 
         await addDoc(collectionRef, {
             userId: user.uid,
@@ -199,7 +197,7 @@ function CreatePostContent() {
         toast({ 
             variant: 'destructive', 
             title: 'Upload Failed ❌', 
-            description: err.message || "Bhai, video bahut badi hai ya server mana kar raha hai." 
+            description: err.message || "Video upload fail ho gayi. Phir koshish karein." 
         });
     } finally {
         setIsUploading(false);
@@ -212,7 +210,7 @@ function CreatePostContent() {
     <div className="min-h-screen bg-background text-white pb-32 select-none not-italic">
       <header className="p-4 flex items-center gap-4 sticky top-0 bg-background/80 backdrop-blur-md z-50 border-b border-white/5">
         <button onClick={() => router.back()} className="p-2 hover:bg-secondary rounded-full"><ChevronLeft /></button>
-        <h1 className="text-xl font-black uppercase tracking-tighter text-primary">Ultra HD Upload</h1>
+        <h1 className="text-xl font-black uppercase tracking-tighter text-primary">Upload Premium</h1>
       </header>
 
       <main className="p-4 max-w-2xl mx-auto space-y-6">
@@ -245,18 +243,18 @@ function CreatePostContent() {
                     </div>
 
                     {isUploading ? (
-                        <div className="space-y-4 py-4">
+                        <div className="space-y-4 py-4 animate-in fade-in duration-300">
                             <div className="flex justify-between items-center mb-1">
-                                <span className="text-[10px] font-black uppercase text-primary animate-pulse">
+                                <span className="text-[11px] font-black uppercase text-primary animate-pulse">
                                     {statusMessage}
                                 </span>
-                                <span className="text-[10px] font-black text-white">{uploadProgress}%</span>
+                                <span className="text-sm font-black text-white">{uploadProgress}%</span>
                             </div>
-                            <Progress value={uploadProgress} className="h-3 bg-white/5" />
+                            <Progress value={uploadProgress} className="h-4 bg-white/5 rounded-full" />
                             <div className="flex items-center gap-2 justify-center mt-2">
-                               <Loader2 className="h-3 w-3 animate-spin text-green-500" />
+                               <Loader2 className="h-4 w-4 animate-spin text-green-500" />
                                <p className="text-center text-[9px] text-muted-foreground font-bold uppercase tracking-widest">
-                                   Mega Hub Power: Bypassing 100MB Limit... Screen ON rakhein!
+                                   Please keep screen ON until complete...
                                </p>
                             </div>
                         </div>
@@ -265,13 +263,13 @@ function CreatePostContent() {
                             onClick={handlePost} 
                             className="w-full h-16 bg-primary hover:bg-primary/90 text-white font-black uppercase rounded-2xl shadow-xl shadow-primary/20 flex items-center justify-center gap-3 transition-all active:scale-95"
                         >
-                            <Film className="h-5 w-5" /> Start Mega Upload
+                            <Film className="h-5 w-5" /> Start Upload
                         </Button>
                     )}
                 </div>
 
                 {errorHint && (
-                    <div className="bg-red-500/10 border border-red-500/20 p-5 rounded-2xl space-y-3">
+                    <div className="bg-red-500/10 border border-red-500/20 p-5 rounded-2xl space-y-3 animate-in shake duration-500">
                          <div className="flex items-center gap-3 text-red-500">
                              <AlertTriangle size={20} />
                              <h4 className="font-black uppercase text-xs">Admin Action Required</h4>
@@ -292,9 +290,9 @@ function CreatePostContent() {
                         <UploadCloud className="w-10 h-10 text-primary" />
                     </div>
                     <div>
-                        <h2 className="text-lg font-black uppercase tracking-widest text-primary">Ultra Mega Upload</h2>
+                        <h2 className="text-lg font-black uppercase tracking-widest text-primary">Select Mega Video</h2>
                         <p className="text-[9px] text-muted-foreground uppercase font-bold tracking-widest mt-1">
-                            Bypasses Limits / 4K Support / Any Duration
+                            Any Duration / 4K Support / Bypass 100MB
                         </p>
                     </div>
                 </div>
@@ -306,16 +304,16 @@ function CreatePostContent() {
             <div className="flex items-start gap-4">
                 <Zap size={18} className="text-yellow-400 shrink-0 mt-0.5" />
                 <div className="space-y-1">
-                    <p className="text-[10px] font-black uppercase text-green-200 tracking-tight">Mega Engine Active</p>
+                    <p className="text-[10px] font-black uppercase text-green-200 tracking-tight">Ultra Engine Active</p>
                     <p className="text-[9px] text-green-100/60 leading-relaxed font-bold uppercase">
-                        अपलोड इंजन को v5.0 पर अपडेट कर दिया है। अब यह 100MB की पाबंदियों को पार करने में ज़्यादा सक्षम है!
+                        नया अपलोड इंजन v5.5 अब ज़्यादा तेज़ है। बड़ी वीडियो भी अब बिना रुके चढ़ेगी!
                     </p>
                 </div>
             </div>
             <div className="flex items-center gap-4 p-2 bg-white/5 rounded-xl justify-between px-4">
                  <div className="flex items-center gap-2">
                     <Clock size={12} className="text-primary" />
-                    <span className="text-[8px] font-black uppercase text-white/40">Unlimited Capacity</span>
+                    <span className="text-[8px] font-black uppercase text-white/40">No Duration Limits</span>
                  </div>
                  <CheckCircle2 size={12} className="text-green-500" />
             </div>
@@ -333,3 +331,4 @@ export default function CreatePostPage() {
     </Suspense>
   );
 }
+
